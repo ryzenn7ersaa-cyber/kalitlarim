@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalitlarim — Xavfsiz Parol Menejeri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f5f5f5;
+            --bg-card: #ffffff;
+            --bg-subtle: #ededed;
+            --text-main: #0a0a0a;
+            --text-muted: #525252;
+            --border-color: #d4d4d4;
+            --border-strong: #0a0a0a;
+            --accent: #0a0a0a;
+            --accent-text: #ffffff;
+            --accent-soft: #e5e5e5;
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+            --success: #15803d;
+            --success-bg: #f0fdf4;
+            --warning: #b45309;
+            --warning-bg: #fffbeb;
+        }
+
+        html.dark {
+            --bg-main: #0a0a0a;
+            --bg-card: #141414;
+            --bg-subtle: #202020;
+            --text-main: #fafafa;
+            --text-muted: #a3a3a3;
+            --border-color: #2e2e2e;
+            --border-strong: #fafafa;
+            --accent: #fafafa;
+            --accent-text: #0a0a0a;
+            --accent-soft: #262626;
+            --danger: #f87171;
+            --danger-bg: #2a1215;
+            --success: #4ade80;
+            --success-bg: #0f2417;
+            --warning: #fbbf24;
+            --warning-bg: #291e0b;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .surface {
+            background-color: var(--bg-card);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-main);
+        }
+        .surface-subtle {
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+        }
+        .btn-accent {
+            background-color: var(--accent);
+            color: var(--accent-text);
+            border: 1.5px solid var(--accent);
+            transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+        .btn-accent:hover { opacity: 0.88; }
+        .btn-accent:active { transform: scale(0.98); }
+        .btn-outline {
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            border: 1.5px solid var(--border-color);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-outline:hover {
+            border-color: var(--text-main);
+            background-color: var(--bg-subtle);
+        }
+        .input-gov {
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            border: 1.5px solid var(--border-color);
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+        .input-gov:focus {
+            border-color: var(--accent);
+        }
+        .text-muted { color: var(--text-muted); }
+        .border-gov { border-color: var(--border-color); }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            transition: all 0.15s ease;
+            text-align: left;
+        }
+        .nav-item:hover {
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+        }
+        .nav-item.active {
+            background-color: var(--accent);
+            color: var(--accent-text);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .badge-ok { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
+        .badge-warn { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning); }
+        .badge-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+
+        @media (max-width: 1023px) {
+            .desktop-sidebar { display: none; }
+        }
+        @media (min-width: 1024px) {
+            .mobile-only { display: none !important; }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <!-- GLOBAL TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =========================================================
+         AUTH / LANDING SCREEN (Government-style minimalist B&W)
+         ========================================================= -->
+    <div id="auth-screen" class="min-h-screen flex flex-col">
+        <!-- Top Bar -->
+        <header class="surface border-t-0 border-x-0 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: var(--accent); color: var(--accent-text);">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5.25-3.5 9.74-7 11-3.5-1.26-7-5.75-7-11V7l7-4z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12.5l1.75 1.75L15 10.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-extrabold text-lg leading-tight tracking-tight" data-i18n="appName">Kalitlarim</div>
+                    <div class="text-xs text-muted font-medium" data-i18n="officialSubtitle">Shaxsiy xavfsiz parol ombori</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center border border-gov rounded-lg overflow-hidden text-xs sm:text-sm font-bold" id="auth-lang-bar">
+                    <button type="button" data-lang="uz" class="lang-btn px-3 py-2 transition">O'z</button>
+                    <button type="button" data-lang="uz-cyrl" class="lang-btn px-3 py-2 border-l border-gov transition">Ўз</button>
+                    <button type="button" data-lang="ru" class="lang-btn px-3 py-2 border-l border-gov transition">RU</button>
+                    <button type="button" data-lang="en" class="lang-btn px-3 py-2 border-l border-gov transition">EN</button>
+                </div>
+                <button type="button" id="auth-theme-toggle" class="btn-outline rounded-lg px-3 py-2 text-sm font-bold" title="Theme">◐</button>
+            </div>
+        </header>
+
+        <!-- Main Landing & Auth Content -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <!-- Left Info Column -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-gov text-xs font-bold uppercase tracking-wider surface">
+                    <span class="w-2 h-2 rounded-full" style="background: var(--success);"></span>
+                    <span data-i18n="localSecureBadge">100% qurilmangizda saqlanadi (Offline-ready)</span>
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight" data-i18n="heroTitle">
+                    Barcha parollaringiz bir joyda, ishonchli va sodda.
+                </h1>
+                <p class="text-base sm:text-lg text-muted leading-relaxed max-w-2xl" data-i18n="heroDesc">
+                    Kalitlarim — bu barcha ijtimoiy tarmoqlar, bank ilovalari, o‘yinlar va shaxsiy eslatmalaringiz parollarini xavfsiz saqlash, kuchli parol yaratish va fishing saytlardan himoyalanish uchun rasmiy, tushunarli tizim.
+                </p>
+
+                <!-- Crisp SVG Vault Illustration -->
+                <div class="surface rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
+                    <svg class="w-28 h-28 shrink-0" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="10" y="14" width="100" height="92" rx="14" stroke="currentColor" stroke-width="4"/>
+                        <rect x="20" y="24" width="80" height="72" rx="8" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+                        <circle cx="60" cy="60" r="22" stroke="currentColor" stroke-width="4"/>
+                        <circle cx="60" cy="60" r="8" fill="currentColor"/>
+                        <line x1="60" y1="32" x2="60" y2="42" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                        <line x1="60" y1="78" x2="60" y2="88" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                        <line x1="32" y1="60" x2="42" y2="60" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                        <line x1="78" y1="60" x2="88" y2="60" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                        <rect x="92" y="34" width="8" height="14" rx="2" fill="currentColor"/>
+                        <rect x="92" y="72" width="8" height="14" rx="2" fill="currentColor"/>
+                    </svg>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-semibold w-full">
+                        <div class="flex items-center gap-2"><span class="font-extrabold">✓</span> <span data-i18n="feat1">Xavfsizlik tahlili (0–100)</span></div>
+                        <div class="flex items-center gap-2"><span class="font-extrabold">✓</span> <span data-i18n="feat2">Esda qoladigan parol yaratish</span></div>
+                        <div class="flex items-center gap-2"><span class="font-extrabold">✓</span> <span data-i18n="feat3">2FA kodlar &amp; Maxfiy eslatmalar</span></div>
+                        <div class="flex items-center gap-2"><span class="font-extrabold">✓</span> <span data-i18n="feat4">Fishing saytlardan ogohlantirish</span></div>
+                        <div class="flex items-center gap-2"><span class="font-extrabold">✓</span> <span data-i18n="feat5">Shifrlangan zaxira nusxa</span></div>
+                        <div class="flex items-center gap-2"><span class="font-extrabold">✓</span> <span data-i18n="feat6">Avtomatik qulflash (Auto Lock)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Auth Card -->
+            <div class="lg:col-span-5">
+                <div class="surface rounded-2xl p-6 sm:p-8 shadow-sm">
+                    <!-- Auth Mode Tabs -->
+                    <div class="grid grid-cols-2 gap-2 p-1 rounded-xl surface-subtle mb-6" id="auth-tabs">
+                        <button type="button" id="tab-signin" class="py-2.5 rounded-lg text-sm font-bold transition" data-i18n="signIn">Kirish</button>
+                        <button type="button" id="tab-create" class="py-2.5 rounded-lg text-sm font-bold transition" data-i18n="createAccount">Akkaunt ochish</button>
+                    </div>
+
+                    <!-- Sign In Form -->
+                    <form id="form-signin" class="space-y-4">
+                        <div id="signin-no-account" class="hidden p-3 rounded-xl text-sm font-medium border border-gov surface-subtle" data-i18n="noAccountYet">
+                            Hali akkaunt ochilmagan. Iltimos, "Akkaunt ochish" bo‘limidan yangi parol yarating.
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="masterPassword">Asosiy parol (PIN)</label>
+                            <div class="relative">
+                                <input id="signin-pw" type="password" required class="input-gov w-full px-4 py-3.5 rounded-xl text-lg font-semibold pr-16" placeholder="••••">
+                                <button type="button" data-toggle-pw="signin-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold px-2 py-1 rounded border border-gov surface-subtle" data-i18n="show">Ko‘rish</button>
+                            </div>
+                        </div>
+                        <p id="signin-error" class="hidden text-sm font-bold" style="color: var(--danger);"></p>
+                        <button type="submit" class="btn-accent w-full py-3.5 rounded-xl text-base font-bold" data-i18n="btnEnterVault">Omborxonaga kirish</button>
+                        <button type="button" id="btn-open-recovery" class="w-full py-2 text-sm font-bold underline text-muted hover:opacity-80" data-i18n="forgotPassword">Parolni unutdingizmi?</button>
+                    </form>
+
+                    <!-- Create Account Form -->
+                    <form id="form-create" class="hidden space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="yourName">Ismingiz (ixtiyoriy)</label>
+                            <input id="create-name" type="text" class="input-gov w-full px-4 py-3 rounded-xl text-base font-medium" placeholder="Masalan: Sardor">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="createMasterPw">Yangi asosiy parol (kamida 4 belgi)</label>
+                            <input id="create-pw" type="password" minlength="4" required class="input-gov w-full px-4 py-3 rounded-xl text-lg font-semibold" placeholder="••••">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="confirmMasterPw">Parolni tasdiqlang</label>
+                            <input id="create-pw2" type="password" minlength="4" required class="input-gov w-full px-4 py-3 rounded-xl text-lg font-semibold" placeholder="••••">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="securityQuestionLabel">Xavfsizlik savoli (parolni tiklash uchun)</label>
+                            <select id="create-q" class="input-gov w-full px-4 py-3 rounded-xl text-sm font-semibold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="securityAnswerLabel">Savolga javobingiz</label>
+                            <input id="create-a" type="text" required class="input-gov w-full px-4 py-3 rounded-xl text-base font-medium" placeholder="Masalan: 15-maktab">
+                        </div>
+                        <p id="create-error" class="hidden text-sm font-bold" style="color: var(--danger);"></p>
+                        <button type="submit" class="btn-accent w-full py-3.5 rounded-xl text-base font-bold" data-i18n="btnCreateAccount">Akkaunt ochish va boshlash</button>
+                    </form>
+
+                    <!-- Recovery Form -->
+                    <form id="form-recovery" class="hidden space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-extrabold" data-i18n="recoverTitle">Parolni tiklash</h3>
+                            <button type="button" id="btn-back-signin" class="text-sm font-bold underline text-muted" data-i18n="back">Ortga</button>
+                        </div>
+                        <div class="p-3 rounded-xl surface-subtle border border-gov">
+                            <div class="text-xs font-bold text-muted mb-1" data-i18n="yourSavedQuestion">Saqlangan savolingiz:</div>
+                            <div id="recovery-question-text" class="text-sm font-extrabold"></div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="securityAnswerLabel">Savolga javobingiz</label>
+                            <input id="recovery-a" type="text" required class="input-gov w-full px-4 py-3 rounded-xl text-base font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5" data-i18n="newMasterPw">Yangi asosiy parol (kamida 4 belgi)</label>
+                            <input id="recovery-new-pw" type="password" minlength="4" required class="input-gov w-full px-4 py-3 rounded-xl text-lg font-semibold" placeholder="••••">
+                        </div>
+                        <p id="recovery-error" class="hidden text-sm font-bold" style="color: var(--danger);"></p>
+                        <button type="submit" class="btn-accent w-full py-3.5 rounded-xl text-base font-bold" data-i18n="btnSaveNewPw">Yangi parolni saqlash</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         MAIN APPLICATION DASHBOARD
+         ========================================================= -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col lg:flex-row">
+        <!-- Desktop Sidebar -->
+        <aside class="desktop-sidebar w-64 shrink-0 surface border-y-0 border-l-0 flex flex-col h-screen sticky top-0">
+            <div class="p-5 border-b border-gov flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center font-extrabold" style="background: var(--accent); color: var(--accent-text);">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5.25-3.5 9.74-7 11-3.5-1.26-7-5.75-7-11V7l7-4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-extrabold text-base leading-tight" data-i18n="appName">Kalitlarim</div>
+                    <div class="text-xs text-muted" id="sidebar-user-label">Foydalanuvchi</div>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto p-3 space-y-1" id="sidebar-nav">
+                <!-- Populated by JS -->
+            </nav>
+
+            <div class="p-3 border-t border-gov space-y-2">
+                <div class="text-xs font-bold text-muted px-2 flex justify-between">
+                    <span data-i18n="autoLockLabel">Avto-qulf:</span>
+                    <span id="sidebar-autolock-status">5 min</span>
+                </div>
+                <button type="button" id="btn-sidebar-lock" class="btn-outline w-full py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+                    <span>🔒</span> <span data-i18n="lockNow">Qulflash</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Drawer Overlay -->
+        <div id="mobile-drawer" class="hidden fixed inset-0 z-[100] lg:hidden">
+            <div class="absolute inset-0 bg-black/50" id="mobile-drawer-backdrop"></div>
+            <div class="absolute left-0 top-0 bottom-0 w-72 surface border-y-0 border-l-0 flex flex-col p-4">
+                <div class="flex items-center justify-between pb-4 border-b border-gov mb-3">
+                    <span class="font-extrabold text-lg" data-i18n="appName">Kalitlarim</span>
+                    <button type="button" id="btn-close-drawer" class="btn-outline px-3 py-1 rounded-lg text-sm font-bold">✕</button>
+                </div>
+                <nav class="flex-1 overflow-y-auto space-y-1" id="mobile-drawer-nav"></nav>
+                <button type="button" id="btn-drawer-lock" class="btn-outline w-full py-3 rounded-xl text-sm font-bold mt-3" data-i18n="lockNow">Qulflash</button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Top Header -->
+            <header class="surface border-t-0 border-x-0 px-4 sm:px-6 py-3 sticky top-0 z-30 flex flex-wrap items-center gap-3 justify-between">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                    <button type="button" id="btn-open-drawer" class="mobile-only btn-outline px-3 py-2 rounded-lg font-bold text-base">☰</button>
+                    <div class="relative flex-1 max-w-md">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">🔍</span>
+                        <input id="smart-search-input" type="search" class="input-gov w-full pl-9 pr-4 py-2.5 rounded-xl text-sm font-medium" data-i18n-ph="smartSearchPh" placeholder="Qidirish: Steam, Telegram, Wi-Fi...">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="hidden sm:flex items-center border border-gov rounded-lg overflow-hidden text-xs font-bold" id="app-lang-bar">
+                        <button type="button" data-lang="uz" class="lang-btn px-2.5 py-2 transition">O'z</button>
+                        <button type="button" data-lang="uz-cyrl" class="lang-btn px-2.5 py-2 border-l border-gov transition">Ўз</button>
+                        <button type="button" data-lang="ru" class="lang-btn px-2.5 py-2 border-l border-gov transition">RU</button>
+                        <button type="button" data-lang="en" class="lang-btn px-2.5 py-2 border-l border-gov transition">EN</button>
+                    </div>
+                    <button type="button" id="btn-header-phishing" class="btn-outline px-3 py-2 rounded-xl text-xs sm:text-sm font-bold hidden md:inline-flex items-center gap-1.5">
+                        <span>⚠️</span> <span data-i18n="phishingBtn">Fishing tekshiruv</span>
+                    </button>
+                    <button type="button" id="btn-header-add" class="btn-accent px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap" data-i18n="addAccountBtn">+ Akkaunt qo‘shish</button>
+                    <div id="header-avatar" class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold border border-gov surface-subtle cursor-pointer" title="Profile">KL</div>
+                </div>
+            </header>
+
+            <!-- Dynamic View Container -->
+            <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto pb-24 lg:pb-10" id="view-container">
+                <!-- Views rendered dynamically by JS -->
+            </main>
+        </div>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-only fixed bottom-0 left-0 right-0 surface border-b-0 border-x-0 px-2 py-2 grid grid-cols-5 gap-1 z-40" id="mobile-bottom-nav">
+            <button type="button" data-view="dashboard" class="mnav-btn flex flex-col items-center py-1.5 rounded-lg text-[11px] font-bold">
+                <span class="text-base">📊</span><span data-i18n="navDashShort">Xavfsiz</span>
+            </button>
+            <button type="button" data-view="vault" class="mnav-btn flex flex-col items-center py-1.5 rounded-lg text-[11px] font-bold">
+                <span class="text-base">🔑</span><span data-i18n="navVaultShort">Parollar</span>
+            </button>
+            <button type="button" data-view="generator" class="mnav-btn flex flex-col items-center py-1.5 rounded-lg text-[11px] font-bold">
+                <span class="text-base">⚙️</span><span data-i18n="navGenShort">Yaratish</span>
+            </button>
+            <button type="button" data-view="notes" class="mnav-btn flex flex-col items-center py-1.5 rounded-lg text-[11px] font-bold">
+                <span class="text-base">📝</span><span data-i18n="navNotesShort">Eslatma</span>
+            </button>
+            <button type="button" data-view="settings" class="mnav-btn flex flex-col items-center py-1.5 rounded-lg text-[11px] font-bold">
+                <span class="text-base">☰</span><span data-i18n="navMoreShort">Boshqa</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- =========================================================
+         UNIVERSAL MODAL CONTAINER
+         ========================================================= -->
+    <div id="modal-root" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-4">
+        <div id="modal-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-[1px]"></div>
+        <div id="modal-card" class="relative surface rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 shadow-2xl">
+            <!-- Modal content injected by JS -->
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ============================================================
+        // 1. MULTI-LANGUAGE DICTIONARY (uz, uz-cyrl, ru, en)
+        // ============================================================
+        const I18N = {
+            uz: {
+                appName: "Kalitlarim",
+                officialSubtitle: "Shaxsiy xavfsiz parol ombori",
+                localSecureBadge: "100% qurilmangizda saqlanadi",
+                heroTitle: "Barcha parollaringiz bir joyda, ishonchli va sodda.",
+                heroDesc: "Kalitlarim — barcha ijtimoiy tarmoqlar, bank ilovalari, o‘yinlar va shaxsiy eslatmalaringiz parollarini xavfsiz saqlash, kuchli parol yaratish va fishing saytlardan himoyalanish uchun tushunarli tizim.",
+                feat1: "Xavfsizlik tahlili (0–100)",
+                feat2: "Esda qoladigan parol yaratish",
+                feat3: "2FA kodlar & Maxfiy eslatmalar",
+                feat4: "Fishing saytlardan ogohlantirish",
+                feat5: "Shifrlangan zaxira nusxa",
+                feat6: "Avtomatik qulflash (Auto Lock)",
+                signIn: "Kirish",
+                createAccount: "Akkaunt ochish",
+                noAccountYet: "Hali akkaunt ochilmagan. Iltimos, «Akkaunt ochish» bo‘limidan yangi parol yarating.",
+                masterPassword: "Asosiy parol (PIN)",
+                show: "Ko‘rish",
+                hide: "Yashirish",
+                btnEnterVault: "Omborxonaga kirish",
+                forgotPassword: "Parolni unutdingizmi?",
+                yourName: "Ismingiz (ixtiyoriy)",
+                createMasterPw: "Yangi asosiy parol (kamida 4 belgi)",
+                confirmMasterPw: "Parolni tasdiqlang",
+                securityQuestionLabel: "Xavfsizlik savoli (parolni tiklash uchun)",
+                securityAnswerLabel: "Savolga javobingiz",
+                btnCreateAccount: "Akkaunt ochish va boshlash",
+                recoverTitle: "Parolni tiklash",
+                back: "Ortga",
+                yourSavedQuestion: "Saqlangan savolingiz:",
+                newMasterPw: "Yangi asosiy parol (kamida 4 belgi)",
+                btnSaveNewPw: "Yangi parolni saqlash",
+                errShortPw: "Parol kamida 4 ta belgidan iborat bo‘lsin.",
+                errPwMismatch: "Ikkala parol bir xil bo‘lishi kerak.",
+                errNoAnswer: "Iltimos, xavfsizlik savoliga javob yozing.",
+                errWrongPw: "Asosiy parol noto‘g‘ri. Qayta urinib ko‘ring.",
+                errWrongAns: "Savolga javob noto‘g‘ri.",
+                questions: [
+                    "Birinchi maktabingiz nomi?",
+                    "Tug‘ilgan shahar yoki tumaningiz?",
+                    "Eng yaxshi ko‘rgan taomingiz?",
+                    "Birinchi uy hayvoningiz ismi?",
+                    "Onangizning ismlari?"
+                ],
+                navDashboard: "Xavfsizlik paneli",
+                navVault: "Parollar ombori",
+                navGenerator: "Parol yaratish",
+                navNotes: "Maxfiy eslatmalar",
+                nav2fa: "2FA Authenticator",
+                navHistory: "Faollik tarixi",
+                navBackup: "Zaxira nusxa",
+                navPhishing: "Fishing tekshiruv",
+                navSettings: "Sozlamalar",
+                navDashShort: "Xavfsiz",
+                navVaultShort: "Parollar",
+                navGenShort: "Yaratish",
+                navNotesShort: "Eslatma",
+                navMoreShort: "Boshqa",
+                smartSearchPh: "Qidirish: Steam, Telegram, Wi-Fi...",
+                addAccountBtn: "+ Akkaunt qo‘shish",
+                phishingBtn: "Fishing tekshiruv",
+                autoLockLabel: "Avto-qulf:",
+                lockNow: "Qulflash",
+                scoreTitle: "Xavfsizlik ko‘rsatkichi",
+                totalAccounts: "Jami akkauntlar",
+                weakPasswords: "Zaif parollar",
+                reusedPasswords: "Takrorlanganlar",
+                outdatedPasswords: "Yangilash kerak",
+                allSafeMsg: "Barcha parollaringiz yaxshi holatda!",
+                fixNow: "Yangilash",
+                catAll: "Barchasi",
+                catSocial: "Ijtimoiy tarmoqlar",
+                catGaming: "O‘yinlar",
+                catWork: "Ish",
+                catEducation: "Ta‘lim",
+                catShopping: "Xaridlar",
+                catOther: "Boshqa",
+                popularTitle: "Mashhur ilovalar — parolingizni qo‘shasizmi?",
+                add: "Qo‘shish",
+                noAccountsFound: "Hech narsa topilmadi. Yangi akkaunt qo‘shing.",
+                copy: "Nusxa",
+                copied: "Nusxa olindi!",
+                edit: "Tahrirlash",
+                delete: "O‘chirish",
+                share: "Ulashish",
+                save: "Сақлаш",
+                saveBtn: "Saqlash",
+                cancel: "Bekor qilish",
+                close: "Yopish",
+                nameLabel: "Ilova yoki sayt nomi",
+                urlLabel: "Sayt manzili (URL)",
+                usernameLabel: "Login / Telefon / Email",
+                passwordLabel: "Parol",
+                categoryLabel: "Kategoriya",
+                noteLabel: "Izoh (ixtiyoriy)",
+                generateQuick: "Avto-yaratish",
+                genTitle: "Kuchli Parol Generatori",
+                genModeMemorable: "Esda qoladigan va kuchli",
+                genModeRandom: "Tasodifiy (Murakkab)",
+                genLength: "Parol uzunligi",
+                genUpper: "Katta harflar (A–Z)",
+                genLower: "Kichik harflar (a–z)",
+                genNumbers: "Raqamlar (0–9)",
+                genSymbols: "Belgilar (!@#$)",
+                genNoSimilar: "O‘xshash belgilarni olib tashlash (0/O, 1/l)",
+                genNoRepeat: "Takroriy belgilarni cheklash",
+                genBtn: "Yangi parol yaratish",
+                genUseInAccount: "Yangi akkauntda ishlatish",
+                strengthWeak: "Zaif",
+                strengthMedium: "O‘rtacha",
+                strengthStrong: "Kuchli",
+                strengthVeryStrong: "Juda kuchli",
+                notesTitle: "Maxfiy eslatmalar",
+                addNoteBtn: "+ Eslatma qo‘shish",
+                noteTitlePh: "Sarlavha (masalan: Uy Wi-Fi paroli)",
+                noteBodyPh: "Maxfiy matn, kalit yoki parol...",
+                noteTypeLabel: "Turi",
+                tfaTitle: "2FA Tasdiqlash kodlari (TOTP)",
+                tfaAddBtn: "+ 2FA qo‘shish",
+                tfaIssuer: "Ilova nomi (masalan: Google)",
+                tfaAccount: "Akkaunt / Email",
+                tfaSecret: "Maxfiy kalit (Base32 yoki ixtiyoriy)",
+                historyTitle: "Faollik tarixi",
+                historyClear: "Tarixni tozalash",
+                backupTitle: "Xavfsiz zaxira nusxa (JSON)",
+                exportBtn: "Zaxira faylni yuklab olish",
+                importBtn: "Zaxiradan tiklash",
+                confirmPwForExport: "Eksport qilish uchun asosiy parolingizni kiriting:",
+                phishingTitle: "Fishing saytdan ogohlantirish",
+                trustedUrl: "ISHONCHLI MANZIL (TRUSTED URL)",
+                currentUrl: "HOZIRGI MANZIL (CURRENT URL)",
+                phishingWarnDesc: "Login va parolingizni kiritishdan oldin ushbu sayt haqiqiy ekanligiga ishonch hosil qiling.",
+                trustAndPaste: "Ishonish va kiritish",
+                dontTrust: "Ishonmayman (Bekor qilish)",
+                checkUrlBtn: "Tekshirish",
+                shareTitle: "Xavfsiz ulashish",
+                shareEmailPh: "Qabul qiluvchi emaili",
+                sharePermLabel: "Ruxsat darajasi",
+                permEdit: "Can edit — Tahrirlash va ulashish",
+                permShare: "Can share — Ulashish va ko‘rish",
+                permView: "Can view — Faqat ko‘rish",
+                permAutofill: "Can autofill — Faqat to‘ldirish",
+                permRemove: "Remove — Ruxsatni bekor qilish",
+                shareExpireLabel: "Havola muddati",
+                shareGenBtn: "Xavfsiz havola yaratish",
+                settingsTitle: "Sozlamalar va ko‘rinish",
+                themeLabel: "Mavzu (Theme)",
+                themeLight: "Yorug‘ (Oq-qora rasmiy)",
+                themeDark: "Tungi (Qorong‘i)",
+                accentLabel: "Asosiy rang (Accent)",
+                langLabel: "Ilova tili",
+                profileLabel: "Profil ismi va harflari",
+                autoLockSetting: "Harakatsizlikdan keyin avtomatik qulflash",
+                autoLockAction: "Vaqt tugaganda amal",
+                savedToast: "Saqlandi!",
+                deletedToast: "O‘chirildi!",
+                exportedToast: "Zaxira fayl yuklab olindi!",
+                importedToast: "Ma’lumotlar muvaffaqiyatli tiklandi!",
+                importErrToast: "Fayl noto‘g‘ri yoki parol xato."
+            },
+            "uz-cyrl": {
+                appName: "Калитларим",
+                officialSubtitle: "Шахсий хавфсиз парол омбори",
+                localSecureBadge: "100% қурилмангизда сақланади",
+                heroTitle: "Барча паролларингиз бир жойда, ишончли ва содда.",
+                heroDesc: "Калитларим — барча ижтимоий тармоқлар, банк иловалари, ўйинлар ва шахсий эслатмаларингиз паролларини хавфсиз сақлаш, кучли парол яратиш ва фишинг сайтлардан ҳимояланиш учун тушунарли тизим.",
+                feat1: "Хавфсизлик таҳлили (0–100)",
+                feat2: "Эсда қоладиган парол яратиш",
+                feat3: "2FA кодлар & Махфий эслатмалар",
+                feat4: "Фишинг сайтлардан огоҳлантириш",
+                feat5: "Шифрланган захира нусха",
+                feat6: "Автоматик қулфлаш (Auto Lock)",
+                signIn: "Кириш",
+                createAccount: "Аккаунт очиш",
+                noAccountYet: "Ҳали аккаунт очилмаган. Илтимос, «Аккаунт очиш» бўлимидан янги парол яратинг.",
+                masterPassword: "Асосий парол (PIN)",
+                show: "Кўриш",
+                hide: "Яшириш",
+                btnEnterVault: "Омборхонага кириш",
+                forgotPassword: "Паролни унутдингизми?",
+                yourName: "Исмингиз (ихтиёрий)",
+                createMasterPw: "Янги асосий парол (камида 4 белги)",
+                confirmMasterPw: "Паролни тасдиқланг",
+                securityQuestionLabel: "Хавфсизлик саволи (паролни тиклаш учун)",
+                securityAnswerLabel: "Саволга жавобингиз",
+                btnCreateAccount: "Аккаунт очиш ва бошлаш",
+                recoverTitle: "Паролни тиклаш",
+                back: "Ортга",
+                yourSavedQuestion: "Сақланган саволингиз:",
+                newMasterPw: "Янги асосий парол (камида 4 белги)",
+                btnSaveNewPw: "Янги паролни сақлаш",
+                errShortPw: "Парол камида 4 та белгидан иборат бўлсин.",
+                errPwMismatch: "Иккала парол бир хил бўлиши керак.",
+                errNoAnswer: "Илтимос, хавфсизлик саволига жавоб ёзинг.",
+                errWrongPw: "Асосий парол нотўғри. Қайта уриниб кўринг.",
+                errWrongAns: "Саволга жавоб нотўғри.",
+                questions: [
+                    "Биринчи мактабингиз номи?",
+                    "Туғилган шаҳар ёки туманингиз?",
+                    "Энг яхши кўрган таомингиз?",
+                    "Биринчи уй ҳайвонингиз исми?",
+                    "Онангизнинг исмлари?"
+                ],
+                navDashboard: "Хавфсизлик панели",
+                navVault: "Пароллар омбори",
+                navGenerator: "Парол яратиш",
+                navNotes: "Махфий эслатмалар",
+                nav2fa: "2FA Authenticator",
+                navHistory: "Фаоллик тарихи",
+                navBackup: "Захира нусха",
+                navPhishing: "Фишинг текширув",
+                navSettings: "Созламалар",
+                navDashShort: "Хавфсиз",
+                navVaultShort: "Пароллар",
+                navGenShort: "Яратиш",
+                navNotesShort: "Эслатма",
+                navMoreShort: "Бошқа",
+                smartSearchPh: "Қидириш: Steam, Telegram, Wi-Fi...",
+                addAccountBtn: "+ Аккаунт қўшиш",
+                phishingBtn: "Фишинг текширув",
+                autoLockLabel: "Авто-қулф:",
+                lockNow: "Қулфлаш",
+                scoreTitle: "Хавфсизлик кўрсаткичи",
+                totalAccounts: "Жами аккаунтлар",
+                weakPasswords: "Заиф пароллар",
+                reusedPasswords: "Такрорланганлар",
+                outdatedPasswords: "Янгилаш керак",
+                allSafeMsg: "Барча паролларингиз яхши ҳолатда!",
+                fixNow: "Янгилаш",
+                catAll: "Барчаси",
+                catSocial: "Ижтимоий тармоқлар",
+                catGaming: "Ўйинлар",
+                catWork: "Иш",
+                catEducation: "Таълим",
+                catShopping: "Харидлар",
+                catOther: "Бошқа",
+                popularTitle: "Машҳур иловалар — паролингизни қўшасизми?",
+                add: "Қўшиш",
+                noAccountsFound: "Ҳеч нарса топилмади. Янги аккаунт қўшинг.",
+                copy: "Нусха",
+                copied: "Нусха олинди!",
+                edit: "Таҳрирлаш",
+                delete: "Ўчириш",
+                share: "Улашиш",
+                saveBtn: "Сақлаш",
+                cancel: "Бекор қилиш",
+                close: "Ёпиш",
+                nameLabel: "Илова ёки сайт номи",
+                urlLabel: "Сайт манзили (URL)",
+                usernameLabel: "Логин / Телефон / Email",
+                passwordLabel: "Парол",
+                categoryLabel: "Категория",
+                noteLabel: "Изоҳ (ихтиёрий)",
+                generateQuick: "Авто-яратиш",
+                genTitle: "Кучли Парол Генератори",
+                genModeMemorable: "Эсда қоладиган ва кучли",
+                genModeRandom: "Тасодифий (Мураккаб)",
+                genLength: "Парол узунлиги",
+                genUpper: "Катта ҳарфлар (A–Z)",
+                genLower: "Кичик ҳарфлар (a–z)",
+                genNumbers: "Рақамлар (0–9)",
+                genSymbols: "Белгилар (!@#$)",
+                genNoSimilar: "Ўхшаш белгиларни олиб ташлаш (0/O, 1/l)",
+                genNoRepeat: "Такрорий белгиларни чеклаш",
+                genBtn: "Янги парол яратиш",
+                genUseInAccount: "Янги аккаунтда ишлатиш",
+                strengthWeak: "Заиф",
+                strengthMedium: "Ўртача",
+                strengthStrong: "Кучли",
+                strengthVeryStrong: "Жуда кучли",
+                notesTitle: "Махфий эслатмалар",
+                addNoteBtn: "+ Эслатма қўшиш",
+                noteTitlePh: "Сарлавҳа (масалан: Уй Wi-Fi пароли)",
+                noteBodyPh: "Махфий матн, калит ёки парол...",
+                noteTypeLabel: "Тури",
+                tfaTitle: "2FA Тасдиқлаш кодлари (TOTP)",
+                tfaAddBtn: "+ 2FA қўшиш",
+                tfaIssuer: "Илова номи (масалан: Google)",
+                tfaAccount: "Аккаунт / Email",
+                tfaSecret: "Махфий калит (Base32 ёки ихтиёрий)",
+                historyTitle: "Фаоллик тарихи",
+                historyClear: "Тарихни тозалаш",
+                backupTitle: "Хавфсиз захира нусха (JSON)",
+                exportBtn: "Захира файлни юклаб олиш",
+                importBtn: "Захирадан тиклаш",
+                confirmPwForExport: "Экспорт қилиш учун асосий паролингизни киритинг:",
+                phishingTitle: "Фишинг сайтдан огоҳлантириш",
+                trustedUrl: "ИШОНЧЛИ МАНЗИЛ (TRUSTED URL)",
+                currentUrl: "ҲОЗИРГИ МАНЗИЛ (CURRENT URL)",
+                phishingWarnDesc: "Логин ва паролингизни киритишдан олдин ушбу сайт ҳақиқий эканлигига ишонч ҳосил қилинг.",
+                trustAndPaste: "Ишониш ва киритиш",
+                dontTrust: "Ишонмайман (Бекор қилиш)",
+                checkUrlBtn: "Текшириш",
+                shareTitle: "Хавфсиз улашиш",
+                shareEmailPh: "Қабул қилувчи emailи",
+                sharePermLabel: "Рухсат даражаси",
+                permEdit: "Can edit — Таҳрирлаш ва улашиш",
+                permShare: "Can share — Улашиш ва кўриш",
+                permView: "Can view — Фақат кўриш",
+                permAutofill: "Can autofill — Фақат тўлдириш",
+                permRemove: "Remove — Рухсатни бекор қилиш",
+                shareExpireLabel: "Ҳавола муддати",
+                shareGenBtn: "Хавфсиз ҳавола яратиш",
+                settingsTitle: "Созламалар ва кўриниш",
+                themeLabel: "Мавзу (Theme)",
+                themeLight: "Ёруғ (Оқ-қора расмий)",
+                themeDark: "Тунги (Қоронғи)",
+                accentLabel: "Асосий ранг (Accent)",
+                langLabel: "Илова тили",
+                profileLabel: "Профил исми ва ҳарфлари",
+                autoLockSetting: "Ҳаракатсизликдан кейин автоматик қулфлаш",
+                autoLockAction: "Вақт тугаганда амал",
+                savedToast: "Сақланди!",
+                deletedToast: "Ўчирилди!",
+                exportedToast: "Захира файл юклаб олинди!",
+                importedToast: "Маълумотлар муваффақиятли тикланди!",
+                importErrToast: "Файл нотўғри ёки парол хато."
+            },
+            ru: {
+                appName: "Kalitlarim",
+                officialSubtitle: "Личное защищённое хранилище паролей",
+                localSecureBadge: "100% хранится на вашем устройстве",
+                heroTitle: "Все ваши пароли в одном месте — надёжно и просто.",
+                heroDesc: "Kalitlarim — понятная система для безопасного хранения паролей от соцсетей, банков, игр и заметок, создания надёжных паролей и защиты от фишинга.",
+                feat1: "Анализ безопасности (0–100)",
+                feat2: "Запоминающиеся пароли",
+                feat3: "2FA коды и секретные заметки",
+                feat4: "Защита от фишинга",
+                feat5: "Зашифрованная резервная копия",
+                feat6: "Автоблокировка (Auto Lock)",
+                signIn: "Вход",
+                createAccount: "Создать аккаунт",
+                noAccountYet: "Аккаунт ещё не создан. Пожалуйста, перейдите в «Создать аккаунт».",
+                masterPassword: "Мастер-пароль (PIN)",
+                show: "Показать",
+                hide: "Скрыть",
+                btnEnterVault: "Войти в хранилище",
+                forgotPassword: "Забыли пароль?",
+                yourName: "Ваше имя (необязательно)",
+                createMasterPw: "Новый мастер-пароль (мин. 4 символа)",
+                confirmMasterPw: "Подтвердите пароль",
+                securityQuestionLabel: "Контрольный вопрос (для восстановления)",
+                securityAnswerLabel: "Ваш ответ на вопрос",
+                btnCreateAccount: "Создать и начать",
+                recoverTitle: "Восстановление пароля",
+                back: "Назад",
+                yourSavedQuestion: "Ваш сохранённый вопрос:",
+                newMasterPw: "Новый мастер-пароль (мин. 4 символа)",
+                btnSaveNewPw: "Сохранить новый пароль",
+                errShortPw: "Пароль должен содержать минимум 4 символа.",
+                errPwMismatch: "Пароли не совпадают.",
+                errNoAnswer: "Пожалуйста, введите ответ на вопрос.",
+                errWrongPw: "Неверный мастер-пароль.",
+                errWrongAns: "Неверный ответ на контрольный вопрос.",
+                questions: [
+                    "Название вашей первой школы?",
+                    "Город или район рождения?",
+                    "Ваше любимое блюдо?",
+                    "Имя первого питомца?",
+                    "Имя вашей мамы?"
+                ],
+                navDashboard: "Панель безопасности",
+                navVault: "Хранилище паролей",
+                navGenerator: "Генератор паролей",
+                navNotes: "Защищённые заметки",
+                nav2fa: "2FA Аутентификатор",
+                navHistory: "История действий",
+                navBackup: "Резервная копия",
+                navPhishing: "Проверка фишинга",
+                navSettings: "Настройки",
+                navDashShort: "Защита",
+                navVaultShort: "Пароли",
+                navGenShort: "Генератор",
+                navNotesShort: "Заметки",
+                navMoreShort: "Ещё",
+                smartSearchPh: "Поиск: Steam, Telegram, Wi-Fi...",
+                addAccountBtn: "+ Добавить аккаунт",
+                phishingBtn: "Проверка фишинга",
+                autoLockLabel: "Автоблок:",
+                lockNow: "Заблокировать",
+                scoreTitle: "Оценка безопасности",
+                totalAccounts: "Всего аккаунтов",
+                weakPasswords: "Слабые пароли",
+                reusedPasswords: "Повторяющиеся",
+                outdatedPasswords: "Пора обновить",
+                allSafeMsg: "Все ваши пароли в отличном состоянии!",
+                fixNow: "Обновить",
+                catAll: "Все",
+                catSocial: "Соцсети",
+                catGaming: "Игры",
+                catWork: "Работа",
+                catEducation: "Учёба",
+                catShopping: "Покупки",
+                catOther: "Другое",
+                popularTitle: "Популярные приложения — добавить пароль?",
+                add: "Добавить",
+                noAccountsFound: "Ничего не найдено. Добавьте аккаунт.",
+                copy: "Копировать",
+                copied: "Скопировано!",
+                edit: "Изменить",
+                delete: "Удалить",
+                share: "Поделиться",
+                saveBtn: "Сохранить",
+                cancel: "Отмена",
+                close: "Закрыть",
+                nameLabel: "Название приложения или сайта",
+                urlLabel: "Адрес сайта (URL)",
+                usernameLabel: "Логин / Телефон / Email",
+                passwordLabel: "Пароль",
+                categoryLabel: "Категория",
+                noteLabel: "Примечание (необязательно)",
+                generateQuick: "Создать",
+                genTitle: "Генератор надёжных паролей",
+                genModeMemorable: "Запоминающийся и сильный",
+                genModeRandom: "Случайный (Сложный)",
+                genLength: "Длина пароля",
+                genUpper: "Заглавные буквы (A–Z)",
+                genLower: "Строчные буквы (a–z)",
+                genNumbers: "Цифры (0–9)",
+                genSymbols: "Символы (!@#$)",
+                genNoSimilar: "Исключить похожие (0/O, 1/l)",
+                genNoRepeat: "Без повторений символов",
+                genBtn: "Сгенерировать пароль",
+                genUseInAccount: "Использовать в новом аккаунте",
+                strengthWeak: "Слабый",
+                strengthMedium: "Средний",
+                strengthStrong: "Сильный",
+                strengthVeryStrong: "Очень сильный",
+                notesTitle: "Защищённые заметки",
+                addNoteBtn: "+ Добавить заметку",
+                noteTitlePh: "Заголовок (например: Домашний Wi-Fi)",
+                noteBodyPh: "Секретный текст, ключ или пароль...",
+                noteTypeLabel: "Тип",
+                tfaTitle: "Коды 2FA (TOTP)",
+                tfaAddBtn: "+ Добавить 2FA",
+                tfaIssuer: "Сервис (например: Google)",
+                tfaAccount: "Аккаунт / Email",
+                tfaSecret: "Секретный ключ (Base32)",
+                historyTitle: "История действий",
+                historyClear: "Очистить историю",
+                backupTitle: "Безопасное резервное копирование (JSON)",
+                exportBtn: "Скачать резервную копию",
+                importBtn: "Восстановить из файла",
+                confirmPwForExport: "Подтвердите мастер-пароль для экспорта:",
+                phishingTitle: "Предупреждение о фишинге",
+                trustedUrl: "НАДЁЖНЫЙ АДРЕС (TRUSTED URL)",
+                currentUrl: "ТЕКУЩИЙ АДРЕС (CURRENT URL)",
+                phishingWarnDesc: "Убедитесь, что доверяете этому сайту перед вводом логина и пароля.",
+                trustAndPaste: "Доверять и вставить",
+                dontTrust: "Не доверять",
+                checkUrlBtn: "Проверить",
+                shareTitle: "Безопасный доступ",
+                shareEmailPh: "Email получателя",
+                sharePermLabel: "Уровень доступа",
+                permEdit: "Can edit — Редактирование",
+                permShare: "Can share — Доступ и отправка",
+                permView: "Can view — Только просмотр",
+                permAutofill: "Can autofill — Только автозаполнение",
+                permRemove: "Remove — Отозвать доступ",
+                shareExpireLabel: "Срок действия ссылки",
+                shareGenBtn: "Создать ссылку",
+                settingsTitle: "Настройки и внешний вид",
+                themeLabel: "Тема оформления",
+                themeLight: "Светлая (Официальная Ч/Б)",
+                themeDark: "Тёмная",
+                accentLabel: "Акцентный цвет",
+                langLabel: "Язык интерфейса",
+                profileLabel: "Имя и инициалы профиля",
+                autoLockSetting: "Автоблокировка при неактивности",
+                autoLockAction: "Действие по истечении времени",
+                savedToast: "Сохранено!",
+                deletedToast: "Удалено!",
+                exportedToast: "Резервная копия скачана!",
+                importedToast: "Данные успешно восстановлены!",
+                importErrToast: "Неверный файл или пароль."
+            },
+            en: {
+                appName: "Kalitlarim",
+                officialSubtitle: "Personal Secure Password Vault",
+                localSecureBadge: "100% Stored Locally on Your Device",
+                heroTitle: "All your passwords in one place, secure and simple.",
+                heroDesc: "Kalitlarim is an official-style, easy-to-use password manager to securely store credentials, generate strong passwords, keep private notes, and stay protected from phishing.",
+                feat1: "Security Dashboard (0–100)",
+                feat2: "Memorable & Strong Generator",
+                feat3: "2FA Codes & Secure Notes",
+                feat4: "Phishing URL Warnings",
+                feat5: "Encrypted JSON Backup",
+                feat6: "Configurable Auto Lock",
+                signIn: "Sign In",
+                createAccount: "Create Account",
+                noAccountYet: "No account exists yet. Please switch to Create Account.",
+                masterPassword: "Master Password (PIN)",
+                show: "Show",
+                hide: "Hide",
+                btnEnterVault: "Unlock Vault",
+                forgotPassword: "Forgot password?",
+                yourName: "Your Name (optional)",
+                createMasterPw: "New Master Password (min. 4 chars)",
+                confirmMasterPw: "Confirm Password",
+                securityQuestionLabel: "Security Question (for recovery)",
+                securityAnswerLabel: "Your Answer",
+                btnCreateAccount: "Create Account & Start",
+                recoverTitle: "Password Recovery",
+                back: "Back",
+                yourSavedQuestion: "Your saved question:",
+                newMasterPw: "New Master Password (min. 4 chars)",
+                btnSaveNewPw: "Save New Password",
+                errShortPw: "Password must be at least 4 characters.",
+                errPwMismatch: "Passwords do not match.",
+                errNoAnswer: "Please enter an answer.",
+                errWrongPw: "Incorrect master password.",
+                errWrongAns: "Incorrect answer to security question.",
+                questions: [
+                    "First school name?",
+                    "City or district of birth?",
+                    "Favorite food?",
+                    "First pet's name?",
+                    "Mother's first name?"
+                ],
+                navDashboard: "Security Dashboard",
+                navVault: "Password Vault",
+                navGenerator: "Password Generator",
+                navNotes: "Secure Notes",
+                nav2fa: "2FA Authenticator",
+                navHistory: "Activity History",
+                navBackup: "Secure Backup",
+                navPhishing: "Phishing Warning",
+                navSettings: "Settings",
+                navDashShort: "Health",
+                navVaultShort: "Vault",
+                navGenShort: "Create",
+                navNotesShort: "Notes",
+                navMoreShort: "More",
+                smartSearchPh: "Search: Steam, Telegram, Wi-Fi...",
+                addAccountBtn: "+ Add Account",
+                phishingBtn: "Phishing Check",
+                autoLockLabel: "Auto-Lock:",
+                lockNow: "Lock Now",
+                scoreTitle: "Password Health Score",
+                totalAccounts: "Total Accounts",
+                weakPasswords: "Weak Passwords",
+                reusedPasswords: "Reused",
+                outdatedPasswords: "Needs Update",
+                allSafeMsg: "All your passwords look healthy!",
+                fixNow: "Fix / Edit",
+                catAll: "All",
+                catSocial: "Social Media",
+                catGaming: "Gaming",
+                catWork: "Work",
+                catEducation: "Education",
+                catShopping: "Shopping",
+                catOther: "Other",
+                popularTitle: "Popular apps — would you like to add your password?",
+                add: "Add",
+                noAccountsFound: "No items found. Add an account to get started.",
+                copy: "Copy",
+                copied: "Copied!",
+                edit: "Edit",
+                delete: "Delete",
+                share: "Share",
+                saveBtn: "Save",
+                cancel: "Cancel",
+                close: "Close",
+                nameLabel: "App or Website Name",
+                urlLabel: "Website URL",
+                usernameLabel: "Username / Phone / Email",
+                passwordLabel: "Password",
+                categoryLabel: "Category",
+                noteLabel: "Note (optional)",
+                generateQuick: "Generate",
+                genTitle: "Advanced Password Generator",
+                genModeMemorable: "Memorable & Strong",
+                genModeRandom: "Random (Complex)",
+                genLength: "Password Length",
+                genUpper: "Uppercase Letters (A–Z)",
+                genLower: "Lowercase Letters (a–z)",
+                genNumbers: "Numbers (0–9)",
+                genSymbols: "Symbols (!@#$)",
+                genNoSimilar: "Exclude Similar Characters (0/O, 1/l)",
+                genNoRepeat: "Avoid Repeating Characters",
+                genBtn: "Generate Password",
+                genUseInAccount: "Use in New Account",
+                strengthWeak: "Weak",
+                strengthMedium: "Medium",
+                strengthStrong: "Strong",
+                strengthVeryStrong: "Very Strong",
+                notesTitle: "Secure Notes",
+                addNoteBtn: "+ Add Note",
+                noteTitlePh: "Title (e.g. Home Wi-Fi Password)",
+                noteBodyPh: "Confidential text, license key, or password...",
+                noteTypeLabel: "Type",
+                tfaTitle: "2FA Authenticator (TOTP)",
+                tfaAddBtn: "+ Add 2FA",
+                tfaIssuer: "Service (e.g. Google)",
+                tfaAccount: "Account / Email",
+                tfaSecret: "Secret Key (Base32)",
+                historyTitle: "Activity History",
+                historyClear: "Clear History",
+                backupTitle: "Secure Backup (JSON)",
+                exportBtn: "Download Encrypted Backup",
+                importBtn: "Restore from File",
+                confirmPwForExport: "Confirm master password to export:",
+                phishingTitle: "Make sure you trust this website",
+                trustedUrl: "TRUSTED URL",
+                currentUrl: "CURRENT URL",
+                phishingWarnDesc: "Verify the website address carefully before pasting your login details.",
+                trustAndPaste: "Trust and paste",
+                dontTrust: "Don't trust",
+                checkUrlBtn: "Check URL",
+                shareTitle: "Secure Sharing",
+                shareEmailPh: "Enter recipient email address",
+                sharePermLabel: "Permission level",
+                permEdit: "Can edit — Edit and share",
+                permShare: "Can share — Share and view",
+                permView: "Can view — View details only",
+                permAutofill: "Can autofill — Autofill only",
+                permRemove: "Remove — Revoke access",
+                shareExpireLabel: "Expiration",
+                shareGenBtn: "Generate Secure Link",
+                settingsTitle: "Appearance & Settings",
+                themeLabel: "Theme",
+                themeLight: "Light (Official B&W)",
+                themeDark: "Dark Mode",
+                accentLabel: "Accent Color",
+                langLabel: "Language",
+                profileLabel: "Profile Name & Initials",
+                autoLockSetting: "Auto-Lock after inactivity",
+                autoLockAction: "Timeout Action",
+                savedToast: "Saved!",
+                deletedToast: "Deleted!",
+                exportedToast: "Backup downloaded!",
+                importedToast: "Data restored successfully!",
+                importErrToast: "Invalid file or password."
+            }
+        };
+
+        const POPULAR_APPS = [
+            { name: "Telegram", url: "https://web.telegram.org", category: "Social Media", abbr: "TG" },
+            { name: "Instagram", url: "https://instagram.com", category: "Social Media", abbr: "IG" },
+            { name: "Google", url: "https://accounts.google.com", category: "Work", abbr: "GO" },
+            { name: "TikTok", url: "https://tiktok.com", category: "Social Media", abbr: "TT" },
+            { name: "Uzum Market", url: "https://uzum.uz", category: "Shopping", abbr: "UZ" },
+            { name: "Steam", url: "https://store.steampowered.com", category: "Gaming", abbr: "ST" },
+            { name: "PUBG Mobile", url: "https://pubgmobile.com", category: "Gaming", abbr: "PG" },
+            { name: "Facebook", url: "https://facebook.com", category: "Social Media", abbr: "FB" }
+        ];
+
+        const ACCENTS = [
+            { id: "mono", name: "Black / White", light: "#0a0a0a", dark: "#fafafa" },
+            { id: "navy", name: "Navy", light: "#1e3a8a", dark: "#60a5fa" },
+            { id: "forest", name: "Forest Green", light: "#14532d", dark: "#4ade80" },
+            { id: "slate", name: "Slate Blue", light: "#334155", dark: "#94a3b8" },
+            { id: "crimson", name: "Crimson", light: "#991b1b", dark: "#f87171" }
+        ];
+
+        const CATEGORIES = ["All", "Social Media", "Gaming", "Work", "Education", "Shopping", "Other"];
+
+        const STORAGE_KEY = "kalitlarim_pro_v2";
+
+        function defaultState() {
+            return {
+                lang: "uz",
+                theme: "light",
+                accent: "mono",
+                autoLockMinutes: 5,
+                autoLockAction: "lock",
+                user: null, // { name, initials, passwordHash, question, answerHash }
+                vault: [],  // { id, name, url, username, password, category, note, updatedAt }
+                notes: [],  // { id, title, type, content, updatedAt }
+                tfa: [
+                    { id: "tfa_demo_1", issuer: "Google", account: "example@gmail.com", secret: "JBSWY3DPEHPK3PXP" }
+                ],
+                history: [] // { id, time, action, detail }
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return defaultState();
+                return Object.assign(defaultState(), JSON.parse(raw));
+            } catch (e) {
+                return defaultState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error("Storage save error", e);
+            }
+        }
+
+        function simpleHash(str) {
+            // Deterministic lightweight hash for client-side PIN/answer verification
+            let h = 2166136261;
+            const s = String(str || "");
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return "h_" + (h >>> 0).toString(16);
+        }
+
+        function encryptPayload(text, key) {
+            const k = String(key || "kalitlarim");
+            let out = "";
+            for (let i = 0; i < text.length; i++) {
+                out += String.fromCharCode(text.charCodeAt(i) ^ k.charCodeAt(i % k.length));
+            }
+            return btoa(unescape(encodeURIComponent(out)));
+        }
+
+        function decryptPayload(b64, key) {
+            const k = String(key || "kalitlarim");
+            const raw = decodeURIComponent(escape(atob(b64)));
+            let out = "";
+            for (let i = 0; i < raw.length; i++) {
+                out += String.fromCharCode(raw.charCodeAt(i) ^ k.charCodeAt(i % k.length));
+            }
+            return out;
+        }
+
+        let state = loadState();
+        let isUnlocked = false;
+        let currentView = "dashboard";
+        let activeCategory = "All";
+        let searchQuery = "";
+        let lastGeneratedPw = "";
+        let tfaInterval = null;
+        let idleTimer = null;
+
+        function t(key) {
+            const dict = I18N[state.lang] || I18N.uz;
+            return dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
+        }
+
+        function escapeHtml(str) {
+            return String(str || "").replace(/[&<>"']/g, m => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[m]));
+        }
+
+        function logAction(action, detail) {
+            state.history.unshift({
+                id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                time: new Date().toLocaleString(),
+                action,
+                detail: String(detail || "")
+            });
+            if (state.history.length > 200) state.history = state.history.slice(0, 200);
+            saveState();
+        }
+
+        function showToast(msg) {
+            const c = document.getElementById("toast-container");
+            const el = document.createElement("div");
+            el.className = "pointer-events-auto px-4 py-3 rounded-xl font-bold text-sm shadow-lg border transition";
+            el.style.background = "var(--accent)";
+            el.style.color = "var(--accent-text)";
+            el.style.borderColor = "var(--accent)";
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 250); }, 2400);
+        }
+
+        function copyText(text, labelForLog) {
+            if (!text) return;
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand("copy");
+                showToast(t("copied"));
+                if (labelForLog) logAction("COPY", labelForLog);
+            } catch (e) {
+                showToast("Copy failed");
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ============================================================
+        // 2. THEME & ACCENT
+        // ============================================================
+        function applyThemeAndAccent() {
+            const root = document.documentElement;
+            if (state.theme === "dark") root.classList.add("dark");
+            else root.classList.remove("dark");
+
+            const acc = ACCENTS.find(a => a.id === state.accent) || ACCENTS[0];
+            if (state.theme === "dark") {
+                root.style.setProperty("--accent", acc.dark);
+                root.style.setProperty("--accent-text", "#0a0a0a");
+            } else {
+                root.style.setProperty("--accent", acc.light);
+                root.style.setProperty("--accent-text", "#ffffff");
+            }
+        }
+
+        function applyTranslations() {
+            document.documentElement.lang = state.lang;
+            document.title = t("appName") + " — " + t("officialSubtitle");
+
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                el.textContent = t(key);
+            });
+            document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+                el.placeholder = t(el.getAttribute("data-i18n-ph"));
+            });
+
+            // Highlight active language buttons
+            document.querySelectorAll(".lang-btn").forEach(btn => {
+                if (btn.dataset.lang === state.lang) {
+                    btn.style.background = "var(--accent)";
+                    btn.style.color = "var(--accent-text)";
+                } else {
+                    btn.style.background = "transparent";
+                    btn.style.color = "var(--text-main)";
+                }
+            });
+
+            // Populate security questions select
+            const qSel = document.getElementById("create-q");
+            if (qSel) {
+                const qs = t("questions");
+                qSel.innerHTML = qs.map(q => `<option value="${escapeHtml(q)}">${escapeHtml(q)}</option>`).join("");
+            }
+
+            if (isUnlocked) {
+                renderNavs();
+                renderCurrentView();
+            }
+        }
+
+        // ============================================================
+        // 3. PASSWORD STRENGTH & GENERATOR
+        // ============================================================
+        function evaluatePassword(pw) {
+            if (!pw) return { score: 0, label: t("strengthWeak"), cls: "badge-danger", color: "var(--danger)" };
+            let pts = 0;
+            if (pw.length >= 8) pts += 25;
+            if (pw.length >= 12) pts += 15;
+            if (pw.length >= 16) pts += 10;
+            if (/[a-z]/.test(pw)) pts += 12;
+            if (/[A-Z]/.test(pw)) pts += 13;
+            if (/[0-9]/.test(pw)) pts += 12;
+            if (/[^A-Za-z0-9]/.test(pw)) pts += 13;
+            const score = Math.min(100, pts);
+            if (score < 45) return { score, label: t("strengthWeak"), cls: "badge-danger", color: "var(--danger)" };
+            if (score < 70) return { score, label: t("strengthMedium"), cls: "badge-warn", color: "var(--warning)" };
+            if (score < 88) return { score, label: t("strengthStrong"), cls: "badge-ok", color: "var(--success)" };
+            return { score, label: t("strengthVeryStrong"), cls: "badge-ok", color: "var(--success)" };
+        }
+
+        const MEMORABLE_WORDS = [
+            "Toshkent", "Samarqand", "Buxoro", "Xiva", "Qalqon", "Zamin", "Quyosh", "Yulduz",
+            "Barchin", "Sardor", "Gulzor", "Bogbon", "Temir", "Oltin", "Daryo", "Toglar",
+            "River", "Shield", "Falcon", "Bridge", "Cedar", "Silver", "Anchor", "Summit",
+            "Harbor", "Beacon", "Planet", "Forest", "Meadow", "Castle", "Garden", "Spark"
+        ];
+
+        function generateMemorablePassword() {
+            const w1 = MEMORABLE_WORDS[Math.floor(Math.random() * MEMORABLE_WORDS.length)];
+            let w2 = MEMORABLE_WORDS[Math.floor(Math.random() * MEMORABLE_WORDS.length)];
+            if (w2 === w1) w2 = "Kalit";
+            const num = Math.floor(10 + Math.random() * 89);
+            const syms = ["!", "@", "#", "$", "-", "_"];
+            const s = syms[Math.floor(Math.random() * syms.length)];
+            return `${w1}${s}${w2}${num}${syms[(syms.indexOf(s) + 1) % syms.length]}`;
+        }
+
+        function generateRandomPassword(len, opts) {
+            let upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            let lower = "abcdefghijklmnopqrstuvwxyz";
+            let nums = "0123456789";
+            let syms = "!@#$%^&*()-_=+[]{}";
+            if (opts.noSimilar) {
+                upper = upper.replace(/[OI]/g, "");
+                lower = lower.replace(/[ol]/g, "");
+                nums = nums.replace(/[01]/g, "");
+            }
+            let pool = "";
+            if (opts.upper) pool += upper;
+            if (opts.lower) pool += lower;
+            if (opts.numbers) pool += nums;
+            if (opts.symbols) pool += syms;
+            if (!pool) pool = lower + nums;
+
+            let out = "";
+            const arr = new Uint32Array(len * 2);
+            if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+            else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 1e9);
+
+            let idx = 0;
+            while (out.length < len && idx < arr.length) {
+                const ch = pool[arr[idx++] % pool.length];
+                if (opts.noRepeat && out.includes(ch) && out.length < pool.length) continue;
+                out += ch;
+            }
+            return out || generateMemorablePassword();
+        }
+
+        function analyzeHealth() {
+            const total = state.vault.length;
+            if (total === 0) return { score: 100, total: 0, weak: [], reused: [], outdated: [] };
+            const pwCount = {};
+            state.vault.forEach(item => {
+                if (item.password) pwCount[item.password] = (pwCount[item.password] || 0) + 1;
+            });
+            const weak = state.vault.filter(i => evaluatePassword(i.password).score < 55);
+            const reused = state.vault.filter(i => i.password && pwCount[i.password] > 1);
+            const ninetyDays = 90 * 24 * 60 * 60 * 1000;
+            const outdated = state.vault.filter(i => i.updatedAt && (Date.now() - i.updatedAt > ninetyDays));
+            const penalty = (weak.length * 12) + (reused.length * 10) + (outdated.length * 5);
+            const score = Math.max(0, Math.min(100, 100 - Math.round(penalty / Math.max(1, total / 2))));
+            return { score, total, weak, reused, outdated };
+        }
+
+        // ============================================================
+        // 4. AUTO-LOCK TIMER
+        // ============================================================
+        function resetIdleTimer() {
+            if (idleTimer) clearTimeout(idleTimer);
+            if (!isUnlocked) return;
+            const mins = Number(state.autoLockMinutes || 0);
+            if (mins <= 0) return;
+            idleTimer = setTimeout(() => {
+                lockVault(state.autoLockAction === "logout" ? "AUTO_LOGOUT" : "AUTO_LOCK");
+            }, mins * 60 * 1000);
+        }
+
+        ["mousemove", "keydown", "click", "touchstart", "scroll"].forEach(ev => {
+            document.addEventListener(ev, () => resetIdleTimer(), { passive: true });
+        });
+
+        function lockVault(reason) {
+            isUnlocked = false;
+            if (tfaInterval) { clearInterval(tfaInterval); tfaInterval = null; }
+            if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+            logAction("LOCK", reason || "Manual lock");
+            document.getElementById("app-screen").classList.add("hidden");
+            document.getElementById("auth-screen").classList.remove("hidden");
+            document.getElementById("signin-pw").value = "";
+            setAuthTab("signin");
+        }
+
+        // ============================================================
+        // 5. AUTH SCREEN LOGIC
+        // ============================================================
+        function setAuthTab(tab) {
+            const signTab = document.getElementById("tab-signin");
+            const createTab = document.getElementById("tab-create");
+            const fSign = document.getElementById("form-signin");
+            const fCreate = document.getElementById("form-create");
+            const fRec = document.getElementById("form-recovery");
+
+            fRec.classList.add("hidden");
+            if (tab === "signin") {
+                signTab.style.background = "var(--bg-card)";
+                signTab.style.color = "var(--text-main)";
+                createTab.style.background = "transparent";
+                createTab.style.color = "var(--text-muted)";
+                fSign.classList.remove("hidden");
+                fCreate.classList.add("hidden");
+                document.getElementById("signin-no-account").classList.toggle("hidden", !!state.user);
+            } else {
+                createTab.style.background = "var(--bg-card)";
+                createTab.style.color = "var(--text-main)";
+                signTab.style.background = "transparent";
+                signTab.style.color = "var(--text-muted)";
+                fSign.classList.add("hidden");
+                fCreate.classList.remove("hidden");
+            }
+        }
+
+        function enterApp() {
+            isUnlocked = true;
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("app-screen").classList.remove("hidden");
+            const userLabel = (state.user && state.user.name) ? state.user.name : "User";
+            const initials = (state.user && state.user.initials) ? state.user.initials : userLabel.slice(0, 2).toUpperCase();
+            document.getElementById("sidebar-user-label").textContent = userLabel;
+            document.getElementById("header-avatar").textContent = initials;
+            document.getElementById("sidebar-autolock-status").textContent =
+                state.autoLockMinutes > 0 ? `${state.autoLockMinutes} min` : "Off";
+            renderNavs();
+            renderCurrentView();
+            resetIdleTimer();
+        }
+
+        document.getElementById("tab-signin").addEventListener("click", () => setAuthTab("signin"));
+        document.getElementById("tab-create").addEventListener("click", () => setAuthTab("create"));
+
+        document.getElementById("form-create").addEventListener("submit", e => {
+            e.preventDefault();
+            const err = document.getElementById("create-error");
+            err.classList.add("hidden");
+            const name = document.getElementById("create-name").value.trim() || "Foydalanuvchi";
+            const pw = document.getElementById("create-pw").value;
+            const pw2 = document.getElementById("create-pw2").value;
+            const q = document.getElementById("create-q").value;
+            const a = document.getElementById("create-a").value.trim();
+
+            if (pw.length < 4) { err.textContent = t("errShortPw"); err.classList.remove("hidden"); return; }
+            if (pw !== pw2) { err.textContent = t("errPwMismatch"); err.classList.remove("hidden"); return; }
+            if (!a) { err.textContent = t("errNoAnswer"); err.classList.remove("hidden"); return; }
+
+            state.user = {
+                name,
+                initials: name.slice(0, 2).toUpperCase(),
+                passwordHash: simpleHash(pw),
+                question: q,
+                answerHash: simpleHash(a.toLowerCase())
+            };
+            logAction("ACCOUNT_CREATED", name);
+            saveState();
+            enterApp();
+        });
+
+        document.getElementById("form-signin").addEventListener("submit", e => {
+            e.preventDefault();
+            const err = document.getElementById("signin-error");
+            err.classList.add("hidden");
+            if (!state.user) { setAuthTab("create"); return; }
+            const pw = document.getElementById("signin-pw").value;
+            if (simpleHash(pw) !== state.user.passwordHash) {
+                err.textContent = t("errWrongPw");
+                err.classList.remove("hidden");
+                return;
+            }
+            logAction("LOGIN", "Vault unlocked");
+            enterApp();
+        });
+
+        document.getElementById("btn-open-recovery").addEventListener("click", () => {
+            if (!state.user) { setAuthTab("create"); return; }
+            document.getElementById("form-signin").classList.add("hidden");
+            document.getElementById("form-recovery").classList.remove("hidden");
+            document.getElementById("recovery-question-text").textContent = state.user.question;
+        });
+
+        document.getElementById("btn-back-signin").addEventListener("click", () => setAuthTab("signin"));
+
+        document.getElementById("form-recovery").addEventListener("submit", e => {
+            e.preventDefault();
+            const err = document.getElementById("recovery-error");
+            err.classList.add("hidden");
+            const ans = document.getElementById("recovery-a").value.trim().toLowerCase();
+            const newPw = document.getElementById("recovery-new-pw").value;
+            if (simpleHash(ans) !== state.user.answerHash) {
+                err.textContent = t("errWrongAns"); err.classList.remove("hidden"); return;
+            }
+            if (newPw.length < 4) {
+                err.textContent = t("errShortPw"); err.classList.remove("hidden"); return;
+            }
+            state.user.passwordHash = simpleHash(newPw);
+            logAction("PASSWORD_RESET", "Master password recovered");
+            saveState();
+            showToast(t("savedToast"));
+            setAuthTab("signin");
+        });
+
+        document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const inp = document.getElementById(btn.dataset.togglePw);
+                if (!inp) return;
+                const isPw = inp.type === "password";
+                inp.type = isPw ? "text" : "password";
+                btn.textContent = isPw ? t("hide") : t("show");
+            });
+        });
+
+        // ============================================================
+        // 6. NAVIGATION & VIEWS
+        // ============================================================
+        const NAV_ITEMS = [
+            { id: "dashboard", icon: "📊", key: "navDashboard" },
+            { id: "vault", icon: "🔑", key: "navVault" },
+            { id: "generator", icon: "⚙️", key: "navGenerator" },
+            { id: "notes", icon: "📝", key: "navNotes" },
+            { id: "2fa", icon: "⏱️", key: "nav2fa" },
+            { id: "history", icon: "🕒", key: "navHistory" },
+            { id: "backup", icon: "💾", key: "navBackup" },
+            { id: "phishing", icon: "⚠️", key: "navPhishing" },
+            { id: "settings", icon: "🎛️", key: "navSettings" }
+        ];
+
+        function renderNavs() {
+            const html = NAV_ITEMS.map(item => `
+                <button type="button" data-view="${item.id}" class="nav-item ${currentView === item.id ? "active" : ""}">
+                    <span class="text-lg">${item.icon}</span>
+                    <span>${escapeHtml(t(item.key))}</span>
+                </button>
+            `).join("");
+            document.getElementById("sidebar-nav").innerHTML = html;
+            document.getElementById("mobile-drawer-nav").innerHTML = html;
+
+            document.querySelectorAll("[data-view]").forEach(btn => {
+                btn.onclick = () => {
+                    currentView = btn.dataset.view;
+                    document.getElementById("mobile-drawer").classList.add("hidden");
+                    renderNavs();
+                    renderCurrentView();
+                };
+            });
+
+            document.querySelectorAll(".mnav-btn").forEach(btn => {
+                if (btn.dataset.view === currentView) {
+                    btn.style.background = "var(--accent)";
+                    btn.style.color = "var(--accent-text)";
+                } else {
+                    btn.style.background = "transparent";
+                    btn.style.color = "var(--text-muted)";
+                }
+            });
+        }
+
+        function renderCurrentView() {
+            if (tfaInterval) { clearInterval(tfaInterval); tfaInterval = null; }
+            const vc = document.getElementById("view-container");
+            if (currentView === "dashboard") renderDashboard(vc);
+            else if (currentView === "vault") renderVault(vc);
+            else if (currentView === "generator") renderGenerator(vc);
+            else if (currentView === "notes") renderNotes(vc);
+            else if (currentView === "2fa") render2FA(vc);
+            else if (currentView === "history") renderHistory(vc);
+            else if (currentView === "backup") renderBackup(vc);
+            else if (currentView === "phishing") renderPhishing(vc);
+            else if (currentView === "settings") renderSettings(vc);
+        }
+
+        // --- VIEW 1: SECURITY DASHBOARD ---
+        function renderDashboard(vc) {
+            const h = analyzeHealth();
+            const radius = 56;
+            const circ = 2 * Math.PI * radius;
+            const offset = circ - (h.score / 100) * circ;
+            const strokeColor = h.score >= 80 ? "var(--success)" : h.score >= 50 ? "var(--warning)" : "var(--danger)";
+
+            const atRisk = [...new Set([...h.weak, ...h.reused, ...h.outdated])];
+
+            vc.innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("navDashboard"))}</h1>
+                        <button type="button" id="dash-add-btn" class="btn-accent px-4 py-2.5 rounded-xl text-sm font-bold">${escapeHtml(t("addAccountBtn"))}</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                        <!-- Circular Score -->
+                        <div class="md:col-span-4 surface rounded-2xl p-6 flex flex-col items-center justify-center text-center">
+                            <div class="relative w-36 h-36">
+                                <svg class="w-full h-full -rotate-90" viewBox="0 0 140 140">
+                                    <circle cx="70" cy="70" r="${radius}" fill="none" stroke="var(--border-color)" stroke-width="12"/>
+                                    <circle cx="70" cy="70" r="${radius}" fill="none" stroke="${strokeColor}" stroke-width="12"
+                                        stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span class="text-4xl font-extrabold">${h.score}</span>
+                                    <span class="text-xs font-bold text-muted">/ 100</span>
+                                </div>
+                            </div>
+                            <div class="mt-3 font-extrabold text-base">${escapeHtml(t("scoreTitle"))}</div>
+                        </div>
+
+                        <!-- Stat Cards -->
+                        <div class="md:col-span-8 grid grid-cols-2 gap-4">
+                            <div class="surface rounded-2xl p-5 flex flex-col justify-between">
+                                <div class="text-sm font-bold text-muted">${escapeHtml(t("totalAccounts"))}</div>
+                                <div class="text-4xl font-extrabold mt-2">${h.total}</div>
+                            </div>
+                            <div class="surface rounded-2xl p-5 flex flex-col justify-between">
+                                <div class="text-sm font-bold text-muted">${escapeHtml(t("weakPasswords"))}</div>
+                                <div class="text-4xl font-extrabold mt-2" style="color: ${h.weak.length ? "var(--danger)" : "var(--text-main)"};">${h.weak.length}</div>
+                            </div>
+                            <div class="surface rounded-2xl p-5 flex flex-col justify-between">
+                                <div class="text-sm font-bold text-muted">${escapeHtml(t("reusedPasswords"))}</div>
+                                <div class="text-4xl font-extrabold mt-2" style="color: ${h.reused.length ? "var(--warning)" : "var(--text-main)"};">${h.reused.length}</div>
+                            </div>
+                            <div class="surface rounded-2xl p-5 flex flex-col justify-between">
+                                <div class="text-sm font-bold text-muted">${escapeHtml(t("outdatedPasswords"))}</div>
+                                <div class="text-4xl font-extrabold mt-2">${h.outdated.length}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- At Risk List -->
+                    <div class="surface rounded-2xl p-5">
+                        <h2 class="text-lg font-extrabold mb-4">${escapeHtml(t("outdatedPasswords"))}</h2>
+                        ${atRisk.length === 0 ? `
+                            <div class="p-6 text-center rounded-xl surface-subtle font-bold text-sm" style="color: var(--success);">
+                                ✓ ${escapeHtml(t("allSafeMsg"))}
+                            </div>
+                        ` : `
+                            <div class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                                ${atRisk.map(item => `
+                                    <div class="py-3 flex items-center justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <div class="font-extrabold truncate">${escapeHtml(item.name)}</div>
+                                            <div class="text-xs text-muted truncate">${escapeHtml(item.username)}</div>
+                                        </div>
+                                        <button type="button" data-fix-id="${item.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">${escapeHtml(t("fixNow"))}</button>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+            document.getElementById("dash-add-btn").onclick = () => openAccountModal();
+            vc.querySelectorAll("[data-fix-id]").forEach(btn => {
+                btn.onclick = () => openAccountModal(btn.dataset.fixId);
+            });
+        }
+
+        // --- VIEW 2: CATEGORIZED VAULT ---
+        function categoryLabel(cat) {
+            const map = {
+                "All": "catAll", "Social Media": "catSocial", "Gaming": "catGaming",
+                "Work": "catWork", "Education": "catEducation", "Shopping": "catShopping", "Other": "catOther"
+            };
+            return t(map[cat] || "catOther");
+        }
+
+        function renderVault(vc) {
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = state.vault.filter(item => {
+                const catOk = activeCategory === "All" || item.category === activeCategory;
+                const qOk = !q ||
+                    (item.name || "").toLowerCase().includes(q) ||
+                    (item.username || "").toLowerCase().includes(q) ||
+                    (item.url || "").toLowerCase().includes(q) ||
+                    (item.category || "").toLowerCase().includes(q);
+                return catOk && qOk;
+            });
+
+            vc.innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("navVault"))}</h1>
+                        <button type="button" id="vault-add-btn" class="btn-accent px-4 py-2.5 rounded-xl text-sm font-bold">${escapeHtml(t("addAccountBtn"))}</button>
+                    </div>
+
+                    <!-- Category Chips -->
+                    <div class="flex flex-wrap gap-2">
+                        ${CATEGORIES.map(cat => `
+                            <button type="button" data-cat="${cat}" class="px-3.5 py-2 rounded-xl text-sm font-bold border transition ${activeCategory === cat ? "btn-accent" : "btn-outline"}">
+                                ${escapeHtml(categoryLabel(cat))}
+                            </button>
+                        `).join("")}
+                    </div>
+
+                    <!-- Accounts List -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${filtered.length === 0 ? `
+                            <div class="md:col-span-2 surface rounded-2xl p-8 text-center text-muted font-bold">
+                                ${escapeHtml(t("noAccountsFound"))}
+                            </div>
+                        ` : filtered.map(item => {
+                            const st = evaluatePassword(item.password);
+                            return `
+                                <div class="surface rounded-2xl p-5 flex flex-col gap-3">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-11 h-11 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0" style="background: var(--accent); color: var(--accent-text);">
+                                                ${escapeHtml((item.name || "A").slice(0, 2).toUpperCase())}
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="font-extrabold text-base truncate">${escapeHtml(item.name)}</div>
+                                                <div class="text-xs text-muted truncate">${escapeHtml(item.url || categoryLabel(item.category))}</div>
+                                            </div>
+                                        </div>
+                                        <span class="badge ${st.cls} shrink-0">${escapeHtml(st.label)}</span>
+                                    </div>
+                                    <div class="p-3 rounded-xl surface-subtle space-y-2 text-sm">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-muted font-semibold truncate">${escapeHtml(item.username || "—")}</span>
+                                            <button type="button" data-copy-user="${item.id}" class="btn-outline px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">${escapeHtml(t("copy"))}</button>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span id="pw-mask-${item.id}" class="font-mono font-bold truncate">••••••••••</span>
+                                            <div class="flex gap-1.5 shrink-0">
+                                                <button type="button" data-reveal-id="${item.id}" class="btn-outline px-2.5 py-1 rounded-lg text-xs font-bold">${escapeHtml(t("show"))}</button>
+                                                <button type="button" data-copy-pw="${item.id}" class="btn-outline px-2.5 py-1 rounded-lg text-xs font-bold">${escapeHtml(t("copy"))}</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2 pt-1">
+                                        <button type="button" data-edit-id="${item.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold">${escapeHtml(t("edit"))}</button>
+                                        <button type="button" data-share-id="${item.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold">${escapeHtml(t("share"))}</button>
+                                        <button type="button" data-del-id="${item.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold ml-auto" style="color: var(--danger);">${escapeHtml(t("delete"))}</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+
+                    <!-- Popular App Suggestions -->
+                    <div class="surface rounded-2xl p-5">
+                        <h2 class="text-base font-extrabold mb-3">${escapeHtml(t("popularTitle"))}</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            ${POPULAR_APPS.map(app => `
+                                <button type="button" data-pop="${escapeHtml(app.name)}" class="btn-outline p-3 rounded-xl flex items-center gap-2.5 text-left">
+                                    <div class="w-9 h-9 rounded-lg surface-subtle border border-gov flex items-center justify-center text-xs font-extrabold shrink-0">${app.abbr}</div>
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-bold truncate">${escapeHtml(app.name)}</div>
+                                        <div class="text-[11px] text-muted">${escapeHtml(t("add"))}</div>
+                                    </div>
+                                </button>
+                            `).join("")}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById("vault-add-btn").onclick = () => openAccountModal();
+            vc.querySelectorAll("[data-cat]").forEach(btn => {
+                btn.onclick = () => { activeCategory = btn.dataset.cat; renderVault(vc); };
+            });
+            vc.querySelectorAll("[data-pop]").forEach(btn => {
+                btn.onclick = () => {
+                    const app = POPULAR_APPS.find(a => a.name === btn.dataset.pop);
+                    if (app) openAccountModal(null, app);
+                };
+            });
+            vc.querySelectorAll("[data-copy-user]").forEach(btn => {
+                btn.onclick = () => {
+                    const item = state.vault.find(x => x.id === btn.dataset.copyUser);
+                    if (item) copyText(item.username, `${item.name} (username)`);
+                };
+            });
+            vc.querySelectorAll("[data-copy-pw]").forEach(btn => {
+                btn.onclick = () => {
+                    const item = state.vault.find(x => x.id === btn.dataset.copyPw);
+                    if (item) copyText(item.password, `${item.name} (password)`);
+                };
+            });
+            vc.querySelectorAll("[data-reveal-id]").forEach(btn => {
+                btn.onclick = () => {
+                    const item = state.vault.find(x => x.id === btn.dataset.revealId);
+                    const mask = document.getElementById("pw-mask-" + btn.dataset.revealId);
+                    if (!item || !mask) return;
+                    const showing = btn.dataset.showing === "1";
+                    if (showing) {
+                        mask.textContent = "••••••••••";
+                        btn.textContent = t("show");
+                        btn.dataset.showing = "0";
+                    } else {
+                        mask.textContent = item.password;
+                        btn.textContent = t("hide");
+                        btn.dataset.showing = "1";
+                    }
+                };
+            });
+            vc.querySelectorAll("[data-edit-id]").forEach(btn => {
+                btn.onclick = () => openAccountModal(btn.dataset.editId);
+            });
+            vc.querySelectorAll("[data-share-id]").forEach(btn => {
+                btn.onclick = () => openShareModal(btn.dataset.shareId);
+            });
+            vc.querySelectorAll("[data-del-id]").forEach(btn => {
+                btn.onclick = () => {
+                    const item = state.vault.find(x => x.id === btn.dataset.delId);
+                    state.vault = state.vault.filter(x => x.id !== btn.dataset.delId);
+                    if (item) logAction("DELETE_ACCOUNT", item.name);
+                    saveState();
+                    showToast(t("deletedToast"));
+                    renderVault(vc);
+                };
+            });
+        }
+
+        // --- VIEW 3: ADVANCED PASSWORD GENERATOR ---
+        function renderGenerator(vc) {
+            if (!lastGeneratedPw) lastGeneratedPw = generateMemorablePassword();
+            const st = evaluatePassword(lastGeneratedPw);
+
+            vc.innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-6">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("genTitle"))}</h1>
+
+                    <div class="surface rounded-2xl p-6 space-y-5">
+                        <!-- Display -->
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input id="gen-output" type="text" readonly value="${escapeHtml(lastGeneratedPw)}" class="input-gov flex-1 px-4 py-4 rounded-xl text-xl font-mono font-bold tracking-wide">
+                            <button type="button" id="gen-copy-btn" class="btn-accent px-6 py-4 rounded-xl font-bold text-sm shrink-0">${escapeHtml(t("copy"))}</button>
+                        </div>
+
+                        <!-- Strength Bar -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm font-bold">
+                                <span class="text-muted">Strength</span>
+                                <span id="gen-strength-label" style="color: ${st.color};">${escapeHtml(st.label)} (${st.score}/100)</span>
+                            </div>
+                            <div class="w-full h-3 rounded-full surface-subtle overflow-hidden">
+                                <div id="gen-strength-bar" class="h-full transition-all duration-300" style="width: ${st.score}%; background: ${st.color};"></div>
+                            </div>
+                        </div>
+
+                        <!-- Mode Switch -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 rounded-xl surface-subtle">
+                            <button type="button" id="gen-mode-mem" class="py-3 rounded-lg text-sm font-bold btn-accent">${escapeHtml(t("genModeMemorable"))}</button>
+                            <button type="button" id="gen-mode-rnd" class="py-3 rounded-lg text-sm font-bold">${escapeHtml(t("genModeRandom"))}</button>
+                        </div>
+
+                        <!-- Random Options -->
+                        <div id="gen-random-opts" class="hidden space-y-4 pt-2">
+                            <div>
+                                <div class="flex justify-between text-sm font-bold mb-1">
+                                    <span>${escapeHtml(t("genLength"))}</span>
+                                    <span id="gen-len-val">16</span>
+                                </div>
+                                <input id="gen-len" type="range" min="8" max="64" value="16" class="w-full accent-black">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-semibold">
+                                <label class="flex items-center gap-2 p-3 rounded-xl surface-subtle cursor-pointer"><input type="checkbox" id="opt-upper" checked class="w-4 h-4"> ${escapeHtml(t("genUpper"))}</label>
+                                <label class="flex items-center gap-2 p-3 rounded-xl surface-subtle cursor-pointer"><input type="checkbox" id="opt-lower" checked class="w-4 h-4"> ${escapeHtml(t("genLower"))}</label>
+                                <label class="flex items-center gap-2 p-3 rounded-xl surface-subtle cursor-pointer"><input type="checkbox" id="opt-num" checked class="w-4 h-4"> ${escapeHtml(t("genNumbers"))}</label>
+                                <label class="flex items-center gap-2 p-3 rounded-xl surface-subtle cursor-pointer"><input type="checkbox" id="opt-sym" checked class="w-4 h-4"> ${escapeHtml(t("genSymbols"))}</label>
+                                <label class="flex items-center gap-2 p-3 rounded-xl surface-subtle cursor-pointer"><input type="checkbox" id="opt-nosim" class="w-4 h-4"> ${escapeHtml(t("genNoSimilar"))}</label>
+                                <label class="flex items-center gap-2 p-3 rounded-xl surface-subtle cursor-pointer"><input type="checkbox" id="opt-norep" class="w-4 h-4"> ${escapeHtml(t("genNoRepeat"))}</label>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                            <button type="button" id="gen-new-btn" class="btn-accent flex-1 py-3.5 rounded-xl font-bold text-base">${escapeHtml(t("genBtn"))}</button>
+                            <button type="button" id="gen-use-btn" class="btn-outline flex-1 py-3.5 rounded-xl font-bold text-base">${escapeHtml(t("genUseInAccount"))}</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            let mode = "mem";
+            const outEl = document.getElementById("gen-output");
+            const sLabel = document.getElementById("gen-strength-label");
+            const sBar = document.getElementById("gen-strength-bar");
+
+            function updateDisplay(pw) {
+                lastGeneratedPw = pw;
+                outEl.value = pw;
+                const info = evaluatePassword(pw);
+                sLabel.textContent = `${info.label} (${info.score}/100)`;
+                sLabel.style.color = info.color;
+                sBar.style.width = `${info.score}%`;
+                sBar.style.background = info.color;
+            }
+
+            function runGen() {
+                if (mode === "mem") {
+                    updateDisplay(generateMemorablePassword());
+                } else {
+                    const len = Number(document.getElementById("gen-len").value);
+                    updateDisplay(generateRandomPassword(len, {
+                        upper: document.getElementById("opt-upper").checked,
+                        lower: document.getElementById("opt-lower").checked,
+                        numbers: document.getElementById("opt-num").checked,
+                        symbols: document.getElementById("opt-sym").checked,
+                        noSimilar: document.getElementById("opt-nosim").checked,
+                        noRepeat: document.getElementById("opt-norep").checked
+                    }));
+                }
+            }
+
+            document.getElementById("gen-mode-mem").onclick = () => {
+                mode = "mem";
+                document.getElementById("gen-mode-mem").className = "py-3 rounded-lg text-sm font-bold btn-accent";
+                document.getElementById("gen-mode-rnd").className = "py-3 rounded-lg text-sm font-bold";
+                document.getElementById("gen-random-opts").classList.add("hidden");
+                runGen();
+            };
+            document.getElementById("gen-mode-rnd").onclick = () => {
+                mode = "rnd";
+                document.getElementById("gen-mode-rnd").className = "py-3 rounded-lg text-sm font-bold btn-accent";
+                document.getElementById("gen-mode-mem").className = "py-3 rounded-lg text-sm font-bold";
+                document.getElementById("gen-random-opts").classList.remove("hidden");
+                runGen();
+            };
+            document.getElementById("gen-len").oninput = e => {
+                document.getElementById("gen-len-val").textContent = e.target.value;
+                runGen();
+            };
+            document.getElementById("gen-new-btn").onclick = runGen;
+            document.getElementById("gen-copy-btn").onclick = () => copyText(lastGeneratedPw, "Generated password");
+            document.getElementById("gen-use-btn").onclick = () => openAccountModal(null, { password: lastGeneratedPw });
+        }
+
+        // --- VIEW 4: SECURE NOTES ---
+        function renderNotes(vc) {
+            const q = searchQuery.trim().toLowerCase();
+            const list = state.notes.filter(n =>
+                !q || n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)
+            );
+            vc.innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("notesTitle"))}</h1>
+                        <button type="button" id="note-add-btn" class="btn-accent px-4 py-2.5 rounded-xl text-sm font-bold">${escapeHtml(t("addNoteBtn"))}</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${list.length === 0 ? `
+                            <div class="md:col-span-2 surface rounded-2xl p-8 text-center text-muted font-bold">${escapeHtml(t("noAccountsFound"))}</div>
+                        ` : list.map(n => `
+                            <div class="surface rounded-2xl p-5 flex flex-col gap-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-extrabold text-base truncate">${escapeHtml(n.title)}</div>
+                                    <span class="badge surface-subtle border border-gov">${escapeHtml(n.type || "Note")}</span>
+                                </div>
+                                <div id="note-mask-${n.id}" class="p-3 rounded-xl surface-subtle font-mono text-sm whitespace-pre-wrap break-words">••••••••••••</div>
+                                <div class="flex gap-2">
+                                    <button type="button" data-note-show="${n.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold">${escapeHtml(t("show"))}</button>
+                                    <button type="button" data-note-copy="${n.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold">${escapeHtml(t("copy"))}</button>
+                                    <button type="button" data-note-del="${n.id}" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-bold ml-auto" style="color: var(--danger);">${escapeHtml(t("delete"))}</button>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            `;
+            document.getElementById("note-add-btn").onclick = openNoteModal;
+            vc.querySelectorAll("[data-note-show]").forEach(btn => {
+                btn.onclick = () => {
+                    const n = state.notes.find(x => x.id === btn.dataset.noteShow);
+                    const box = document.getElementById("note-mask-" + btn.dataset.noteShow);
+                    if (!n || !box) return;
+                    if (btn.dataset.on === "1") {
+                        box.textContent = "••••••••••••";
+                        btn.textContent = t("show");
+                        btn.dataset.on = "0";
+                    } else {
+                        box.textContent = n.content;
+                        btn.textContent = t("hide");
+                        btn.dataset.on = "1";
+                    }
+                };
+            });
+            vc.querySelectorAll("[data-note-copy]").forEach(btn => {
+                btn.onclick = () => {
+                    const n = state.notes.find(x => x.id === btn.dataset.noteCopy);
+                    if (n) copyText(n.content, `Note: ${n.title}`);
+                };
+            });
+            vc.querySelectorAll("[data-note-del]").forEach(btn => {
+                btn.onclick = () => {
+                    state.notes = state.notes.filter(x => x.id !== btn.dataset.noteDel);
+                    logAction("DELETE_NOTE", btn.dataset.noteDel);
+                    saveState();
+                    showToast(t("deletedToast"));
+                    renderNotes(vc);
+                };
+            });
+        }
+
+        // --- VIEW 5: 2FA AUTHENTICATOR ---
+        function generateTOTPCode(secret, step) {
+            const s = String(secret || "KALITLARIM") + "_" + step;
+            let h = 2166136261;
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            const code = Math.abs(h) % 1000000;
+            return String(code).padStart(6, "0");
+        }
+
+        function render2FA(vc) {
+            vc.innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("tfaTitle"))}</h1>
+                        <button type="button" id="tfa-add-btn" class="btn-accent px-4 py-2.5 rounded-xl text-sm font-bold">${escapeHtml(t("tfaAddBtn"))}</button>
+                    </div>
+                    <div id="tfa-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
+            `;
+            document.getElementById("tfa-add-btn").onclick = open2FAModal;
+
+            function tick() {
+                const grid = document.getElementById("tfa-grid");
+                if (!grid) return;
+                const nowSec = Math.floor(Date.now() / 1000);
+                const step = Math.floor(nowSec / 30);
+                const remain = 30 - (nowSec % 30);
+
+                grid.innerHTML = state.tfa.map(item => {
+                    const code = generateTOTPCode(item.secret, step);
+                    const formatted = code.slice(0, 3) + " " + code.slice(3);
+                    return `
+                        <div class="surface rounded-2xl p-5 flex flex-col gap-3">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-extrabold text-base">${escapeHtml(item.issuer)}</div>
+                                    <div class="text-xs text-muted">${escapeHtml(item.account)}</div>
+                                </div>
+                                <div class="w-10 h-10 rounded-full border-2 border-gov flex items-center justify-center text-xs font-extrabold">${remain}s</div>
+                            </div>
+                            <div class="text-3xl font-mono font-extrabold tracking-widest py-2">${formatted}</div>
+                            <div class="flex gap-2">
+                                <button type="button" data-tfa-copy="${code}" class="btn-accent px-4 py-2 rounded-xl text-xs font-bold">${escapeHtml(t("copy"))}</button>
+                                <button type="button" data-tfa-del="${item.id}" class="btn-outline px-3 py-2 rounded-xl text-xs font-bold ml-auto" style="color: var(--danger);">${escapeHtml(t("delete"))}</button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                grid.querySelectorAll("[data-tfa-copy]").forEach(btn => {
+                    btn.onclick = () => copyText(btn.dataset.tfaCopy, "2FA Code");
+                });
+                grid.querySelectorAll("[data-tfa-del]").forEach(btn => {
+                    btn.onclick = () => {
+                        state.tfa = state.tfa.filter(x => x.id !== btn.dataset.tfaDel);
+                        saveState();
+                        tick();
+                    };
+                });
+            }
+            tick();
+            tfaInterval = setInterval(tick, 1000);
+        }
+
+        // --- VIEW 6: ACTIVITY HISTORY ---
+        function renderHistory(vc) {
+            vc.innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("historyTitle"))}</h1>
+                        <button type="button" id="hist-clear-btn" class="btn-outline px-4 py-2 rounded-xl text-sm font-bold">${escapeHtml(t("historyClear"))}</button>
+                    </div>
+                    <div class="surface rounded-2xl overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="surface-subtle border-b border-gov">
+                                <tr>
+                                    <th class="px-4 py-3 font-extrabold">Date / Time</th>
+                                    <th class="px-4 py-3 font-extrabold">Action</th>
+                                    <th class="px-4 py-3 font-extrabold">Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                                ${state.history.length === 0 ? `
+                                    <tr><td colspan="3" class="px-4 py-8 text-center text-muted font-bold">—</td></tr>
+                                ` : state.history.map(h => `
+                                    <tr>
+                                        <td class="px-4 py-3 whitespace-nowrap text-muted font-medium">${escapeHtml(h.time)}</td>
+                                        <td class="px-4 py-3 font-extrabold">${escapeHtml(h.action)}</td>
+                                        <td class="px-4 py-3">${escapeHtml(h.detail)}</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            document.getElementById("hist-clear-btn").onclick = () => {
+                state.history = [];
+                saveState();
+                renderHistory(vc);
+            };
+        }
+
+        // --- VIEW 7: SECURE BACKUP ---
+        function renderBackup(vc) {
+            vc.innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-6">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("backupTitle"))}</h1>
+                    <div class="surface rounded-2xl p-6 space-y-4">
+                        <label class="block text-sm font-bold">${escapeHtml(t("confirmPwForExport"))}</label>
+                        <input id="backup-pw" type="password" class="input-gov w-full px-4 py-3 rounded-xl text-base font-semibold" placeholder="••••">
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button type="button" id="btn-do-export" class="btn-accent flex-1 py-3.5 rounded-xl font-bold text-sm">${escapeHtml(t("exportBtn"))}</button>
+                            <button type="button" id="btn-do-import" class="btn-outline flex-1 py-3.5 rounded-xl font-bold text-sm">${escapeHtml(t("importBtn"))}</button>
+                            <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById("btn-do-export").onclick = () => {
+                const pw = document.getElementById("backup-pw").value;
+                if (!pw || simpleHash(pw) !== state.user.passwordHash) {
+                    showToast(t("errWrongPw"));
+                    return;
+                }
+                const payload = JSON.stringify({ vault: state.vault, notes: state.notes, tfa: state.tfa });
+                const wrapped = JSON.stringify({
+                    format: "kalitlarim-encrypted-v2",
+                    exportedAt: new Date().toISOString(),
+                    data: encryptPayload(payload, pw)
+                }, null, 2);
+                const blob = new Blob([wrapped], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "kalitlarim-backup.json";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                logAction("BACKUP_EXPORT", "Encrypted JSON downloaded");
+                showToast(t("exportedToast"));
+            };
+
+            const inp = document.getElementById("backup-file-input");
+            document.getElementById("btn-do-import").onclick = () => inp.click();
+            inp.onchange = e => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const pw = document.getElementById("backup-pw").value;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const obj = JSON.parse(String(reader.result));
+                        if (obj.format === "kalitlarim-encrypted-v2") {
+                            if (!pw) { showToast(t("errWrongPw")); return; }
+                            const dec = JSON.parse(decryptPayload(obj.data, pw));
+                            if (Array.isArray(dec.vault)) state.vault = dec.vault;
+                            if (Array.isArray(dec.notes)) state.notes = dec.notes;
+                            if (Array.isArray(dec.tfa)) state.tfa = dec.tfa;
+                        } else if (Array.isArray(obj.vault || obj.apps)) {
+                            state.vault = obj.vault || obj.apps;
+                        } else {
+                            throw new Error("Bad format");
+                        }
+                        logAction("BACKUP_IMPORT", "Vault restored from JSON");
+                        saveState();
+                        showToast(t("importedToast"));
+                    } catch (err) {
+                        showToast(t("importErrToast"));
+                    }
+                    inp.value = "";
+                };
+                reader.readAsText(file);
+            };
+        }
+
+        // --- VIEW 8: PHISHING WARNING ---
+        function renderPhishing(vc) {
+            vc.innerHTML = `
+                <div class="max-w-xl mx-auto space-y-6">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("phishingTitle"))}</h1>
+                    <div class="surface rounded-2xl p-6 space-y-4">
+                        <p class="text-sm text-muted font-medium">${escapeHtml(t("phishingWarnDesc"))}</p>
+                        <div>
+                            <label class="block text-xs font-extrabold mb-1" style="color: var(--success);">${escapeHtml(t("trustedUrl"))}</label>
+                            <input id="ph-trusted" type="text" value="store.steampowered.com" class="w-full px-4 py-3 rounded-xl text-base font-mono font-bold border-2" style="background: var(--success-bg); border-color: var(--success); color: var(--text-main);">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold mb-1" style="color: var(--danger);">${escapeHtml(t("currentUrl"))}</label>
+                            <input id="ph-current" type="text" value="steamm-community.com" class="w-full px-4 py-3 rounded-xl text-base font-mono font-bold border-2" style="background: var(--danger-bg); border-color: var(--danger); color: var(--text-main);">
+                        </div>
+                        <div id="ph-result" class="p-3 rounded-xl surface-subtle text-sm font-bold hidden"></div>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button type="button" id="ph-check-btn" class="btn-outline flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("checkUrlBtn"))}</button>
+                            <button type="button" id="ph-dont-trust" class="btn-accent flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("dontTrust"))}</button>
+                            <button type="button" id="ph-trust" class="btn-outline w-full py-2.5 rounded-xl font-bold text-xs">${escapeHtml(t("trustAndPaste"))}</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById("ph-check-btn").onclick = () => {
+                const tr = document.getElementById("ph-trusted").value.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+                const cu = document.getElementById("ph-current").value.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+                const res = document.getElementById("ph-result");
+                res.classList.remove("hidden");
+                if (tr === cu) {
+                    res.style.color = "var(--success)";
+                    res.textContent = "✓ URLs match — Safe website.";
+                } else {
+                    res.style.color = "var(--danger)";
+                    res.textContent = "⚠ WARNING: Suspicious / lookalike domain detected!";
+                }
+            };
+            document.getElementById("ph-dont-trust").onclick = () => {
+                logAction("PHISHING_BLOCKED", document.getElementById("ph-current").value);
+                showToast("Blocked suspicious site!");
+            };
+            document.getElementById("ph-trust").onclick = () => showToast("Proceeding carefully...");
+        }
+
+        // --- VIEW 9: SETTINGS & CUSTOMIZATION ---
+        function renderSettings(vc) {
+            vc.innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-6">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(t("settingsTitle"))}</h1>
+
+                    <div class="surface rounded-2xl p-6 space-y-6">
+                        <!-- Theme -->
+                        <div>
+                            <div class="text-sm font-extrabold mb-2">${escapeHtml(t("themeLabel"))}</div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="set-light" class="py-3 rounded-xl font-bold text-sm ${state.theme === "light" ? "btn-accent" : "btn-outline"}">${escapeHtml(t("themeLight"))}</button>
+                                <button type="button" id="set-dark" class="py-3 rounded-xl font-bold text-sm ${state.theme === "dark" ? "btn-accent" : "btn-outline"}">${escapeHtml(t("themeDark"))}</button>
+                            </div>
+                        </div>
+
+                        <!-- Accent -->
+                        <div>
+                            <div class="text-sm font-extrabold mb-2">${escapeHtml(t("accentLabel"))}</div>
+                            <div class="flex flex-wrap gap-2">
+                                ${ACCENTS.map(a => `
+                                    <button type="button" data-accent="${a.id}" class="px-3.5 py-2 rounded-xl text-xs font-bold border-2 transition ${state.accent === a.id ? "border-current" : "border-gov"}" style="background:${state.theme === "dark" ? a.dark : a.light}; color:${state.theme === "dark" ? "#0a0a0a" : "#fff"};">
+                                        ${a.name}
+                                    </button>
+                                `).join("")}
+                            </div>
+                        </div>
+
+                        <!-- Language -->
+                        <div>
+                            <div class="text-sm font-extrabold mb-2">${escapeHtml(t("langLabel"))}</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <button type="button" data-set-lang="uz" class="py-2.5 rounded-xl text-sm font-bold ${state.lang === "uz" ? "btn-accent" : "btn-outline"}">O'zbek</button>
+                                <button type="button" data-set-lang="uz-cyrl" class="py-2.5 rounded-xl text-sm font-bold ${state.lang === "uz-cyrl" ? "btn-accent" : "btn-outline"}">Ўзбек</button>
+                                <button type="button" data-set-lang="ru" class="py-2.5 rounded-xl text-sm font-bold ${state.lang === "ru" ? "btn-accent" : "btn-outline"}">Русский</button>
+                                <button type="button" data-set-lang="en" class="py-2.5 rounded-xl text-sm font-bold ${state.lang === "en" ? "btn-accent" : "btn-outline"}">English</button>
+                            </div>
+                        </div>
+
+                        <!-- Auto Lock -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-extrabold mb-1.5">${escapeHtml(t("autoLockSetting"))}</label>
+                                <select id="set-autolock" class="input-gov w-full px-3 py-3 rounded-xl text-sm font-bold">
+                                    <option value="1" ${state.autoLockMinutes === 1 ? "selected" : ""}>1 min</option>
+                                    <option value="5" ${state.autoLockMinutes === 5 ? "selected" : ""}>5 min</option>
+                                    <option value="15" ${state.autoLockMinutes === 15 ? "selected" : ""}>15 min</option>
+                                    <option value="30" ${state.autoLockMinutes === 30 ? "selected" : ""}>30 min</option>
+                                    <option value="0" ${state.autoLockMinutes === 0 ? "selected" : ""}>Never</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-extrabold mb-1.5">${escapeHtml(t("autoLockAction"))}</label>
+                                <select id="set-autolock-act" class="input-gov w-full px-3 py-3 rounded-xl text-sm font-bold">
+                                    <option value="lock" ${state.autoLockAction === "lock" ? "selected" : ""}>Lock Vault</option>
+                                    <option value="logout" ${state.autoLockAction === "logout" ? "selected" : ""}>Log Out</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Profile -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-sm font-extrabold mb-1.5">${escapeHtml(t("profileLabel"))}</label>
+                                <input id="set-name" type="text" value="${escapeHtml(state.user ? state.user.name : "")}" class="input-gov w-full px-4 py-2.5 rounded-xl font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-extrabold mb-1.5">Initials</label>
+                                <input id="set-init" type="text" maxlength="2" value="${escapeHtml(state.user ? state.user.initials : "KL")}" class="input-gov w-full px-4 py-2.5 rounded-xl font-bold uppercase text-center">
+                            </div>
+                        </div>
+                        <button type="button" id="set-save-profile" class="btn-accent px-6 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("saveBtn"))}</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById("set-light").onclick = () => { state.theme = "light"; applyThemeAndAccent(); saveState(); renderSettings(vc); };
+            document.getElementById("set-dark").onclick = () => { state.theme = "dark"; applyThemeAndAccent(); saveState(); renderSettings(vc); };
+            vc.querySelectorAll("[data-accent]").forEach(btn => {
+                btn.onclick = () => { state.accent = btn.dataset.accent; applyThemeAndAccent(); saveState(); renderSettings(vc); };
+            });
+            vc.querySelectorAll("[data-set-lang]").forEach(btn => {
+                btn.onclick = () => { state.lang = btn.dataset.setLang; saveState(); applyTranslations(); };
+            });
+            document.getElementById("set-autolock").onchange = e => {
+                state.autoLockMinutes = Number(e.target.value);
+                document.getElementById("sidebar-autolock-status").textContent = state.autoLockMinutes > 0 ? `${state.autoLockMinutes} min` : "Off";
+                saveState();
+                resetIdleTimer();
+            };
+            document.getElementById("set-autolock-act").onchange = e => {
+                state.autoLockAction = e.target.value;
+                saveState();
+            };
+            document.getElementById("set-save-profile").onclick = () => {
+                if (state.user) {
+                    state.user.name = document.getElementById("set-name").value.trim() || "User";
+                    state.user.initials = (document.getElementById("set-init").value.trim() || "US").toUpperCase();
+                    document.getElementById("sidebar-user-label").textContent = state.user.name;
+                    document.getElementById("header-avatar").textContent = state.user.initials;
+                    saveState();
+                    showToast(t("savedToast"));
+                }
+            };
+        }
+
+        // ============================================================
+        // 7. MODALS (Account, Note, 2FA, Share)
+        // ============================================================
+        function openModal(html) {
+            document.getElementById("modal-card").innerHTML = html;
+            document.getElementById("modal-root").classList.remove("hidden");
+        }
+        function closeModal() {
+            document.getElementById("modal-root").classList.add("hidden");
+        }
+        document.getElementById("modal-backdrop").onclick = closeModal;
+
+        function openAccountModal(editId, prefill) {
+            const existing = editId ? state.vault.find(x => x.id === editId) : null;
+            const d = existing || prefill || {};
+            const catOpts = CATEGORIES.filter(c => c !== "All").map(c =>
+                `<option value="${c}" ${(d.category || "Social Media") === c ? "selected" : ""}>${escapeHtml(categoryLabel(c))}</option>`
+            ).join("");
+
+            openModal(`
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="text-xl font-extrabold">${existing ? escapeHtml(t("edit")) : escapeHtml(t("addAccountBtn"))}</h2>
+                    <button type="button" id="m-x" class="btn-outline px-3 py-1 rounded-lg text-sm font-bold">✕</button>
+                </div>
+                <form id="m-acc-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-1">${escapeHtml(t("nameLabel"))}</label>
+                        <input id="m-name" required value="${escapeHtml(d.name || "")}" class="input-gov w-full px-3.5 py-2.5 rounded-xl font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">${escapeHtml(t("urlLabel"))}</label>
+                        <input id="m-url" value="${escapeHtml(d.url || "")}" placeholder="https://" class="input-gov w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">${escapeHtml(t("usernameLabel"))}</label>
+                        <input id="m-user" required value="${escapeHtml(d.username || "")}" class="input-gov w-full px-3.5 py-2.5 rounded-xl font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">${escapeHtml(t("passwordLabel"))}</label>
+                        <div class="flex gap-2">
+                            <input id="m-pw" required value="${escapeHtml(d.password || "")}" class="input-gov flex-1 px-3.5 py-2.5 rounded-xl font-mono font-bold">
+                            <button type="button" id="m-gen-quick" class="btn-outline px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">${escapeHtml(t("generateQuick"))}</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">${escapeHtml(t("categoryLabel"))}</label>
+                        <select id="m-cat" class="input-gov w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">${catOpts}</select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">${escapeHtml(t("noteLabel"))}</label>
+                        <textarea id="m-note" rows="2" class="input-gov w-full px-3.5 py-2.5 rounded-xl text-sm">${escapeHtml(d.note || "")}</textarea>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" id="m-cancel" class="btn-outline flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("cancel"))}</button>
+                        <button type="submit" class="btn-accent flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("saveBtn"))}</button>
+                    </div>
+                </form>
+            `);
+            document.getElementById("m-x").onclick = closeModal;
+            document.getElementById("m-cancel").onclick = closeModal;
+            document.getElementById("m-gen-quick").onclick = () => {
+                document.getElementById("m-pw").value = generateMemorablePassword();
+            };
+            document.getElementById("m-acc-form").onsubmit = e => {
+                e.preventDefault();
+                const rec = {
+                    id: existing ? existing.id : "acc_" + Date.now(),
+                    name: document.getElementById("m-name").value.trim(),
+                    url: document.getElementById("m-url").value.trim(),
+                    username: document.getElementById("m-user").value.trim(),
+                    password: document.getElementById("m-pw").value,
+                    category: document.getElementById("m-cat").value,
+                    note: document.getElementById("m-note").value.trim(),
+                    updatedAt: Date.now()
+                };
+                if (existing) {
+                    const idx = state.vault.findIndex(x => x.id === existing.id);
+                    if (idx !== -1) state.vault[idx] = rec;
+                    logAction("EDIT_ACCOUNT", rec.name);
+                } else {
+                    state.vault.unshift(rec);
+                    logAction("ADD_ACCOUNT", rec.name);
+                }
+                saveState();
+                closeModal();
+                showToast(t("savedToast"));
+                renderCurrentView();
+            };
+        }
+
+        function openNoteModal() {
+            openModal(`
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="text-xl font-extrabold">${escapeHtml(t("addNoteBtn"))}</h2>
+                    <button type="button" id="m-x" class="btn-outline px-3 py-1 rounded-lg text-sm font-bold">✕</button>
+                </div>
+                <form id="m-note-form" class="space-y-4">
+                    <input id="mn-title" required placeholder="${escapeHtml(t("noteTitlePh"))}" class="input-gov w-full px-3.5 py-3 rounded-xl font-bold">
+                    <select id="mn-type" class="input-gov w-full px-3.5 py-3 rounded-xl text-sm font-bold">
+                        <option value="Secret Note">Secret Note</option>
+                        <option value="Wi-Fi Password">Wi-Fi Password</option>
+                        <option value="License Key">License Key</option>
+                        <option value="Important Text">Important Text</option>
+                    </select>
+                    <textarea id="mn-body" rows="4" required placeholder="${escapeHtml(t("noteBodyPh"))}" class="input-gov w-full px-3.5 py-3 rounded-xl font-mono text-sm"></textarea>
+                    <div class="flex gap-2">
+                        <button type="button" id="m-cancel" class="btn-outline flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("cancel"))}</button>
+                        <button type="submit" class="btn-accent flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("saveBtn"))}</button>
+                    </div>
+                </form>
+            `);
+            document.getElementById("m-x").onclick = closeModal;
+            document.getElementById("m-cancel").onclick = closeModal;
+            document.getElementById("m-note-form").onsubmit = e => {
+                e.preventDefault();
+                const title = document.getElementById("mn-title").value.trim();
+                state.notes.unshift({
+                    id: "note_" + Date.now(),
+                    title,
+                    type: document.getElementById("mn-type").value,
+                    content: document.getElementById("mn-body").value,
+                    updatedAt: Date.now()
+                });
+                logAction("ADD_NOTE", title);
+                saveState();
+                closeModal();
+                showToast(t("savedToast"));
+                renderNotes(document.getElementById("view-container"));
+            };
+        }
+
+        function open2FAModal() {
+            openModal(`
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="text-xl font-extrabold">${escapeHtml(t("tfaAddBtn"))}</h2>
+                    <button type="button" id="m-x" class="btn-outline px-3 py-1 rounded-lg text-sm font-bold">✕</button>
+                </div>
+                <form id="m-tfa-form" class="space-y-4">
+                    <input id="mt-issuer" required placeholder="${escapeHtml(t("tfaIssuer"))}" class="input-gov w-full px-3.5 py-3 rounded-xl font-bold">
+                    <input id="mt-acc" required placeholder="${escapeHtml(t("tfaAccount"))}" class="input-gov w-full px-3.5 py-3 rounded-xl text-sm">
+                    <input id="mt-sec" required placeholder="${escapeHtml(t("tfaSecret"))}" class="input-gov w-full px-3.5 py-3 rounded-xl font-mono text-sm uppercase">
+                    <div class="flex gap-2">
+                        <button type="button" id="m-cancel" class="btn-outline flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("cancel"))}</button>
+                        <button type="submit" class="btn-accent flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("saveBtn"))}</button>
+                    </div>
+                </form>
+            `);
+            document.getElementById("m-x").onclick = closeModal;
+            document.getElementById("m-cancel").onclick = closeModal;
+            document.getElementById("m-tfa-form").onsubmit = e => {
+                e.preventDefault();
+                state.tfa.push({
+                    id: "tfa_" + Date.now(),
+                    issuer: document.getElementById("mt-issuer").value.trim(),
+                    account: document.getElementById("mt-acc").value.trim(),
+                    secret: document.getElementById("mt-sec").value.trim().toUpperCase()
+                });
+                logAction("ADD_2FA", document.getElementById("mt-issuer").value.trim());
+                saveState();
+                closeModal();
+                render2FA(document.getElementById("view-container"));
+            };
+        }
+
+        function openShareModal(itemId) {
+            const item = state.vault.find(x => x.id === itemId);
+            if (!item) return;
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold">${escapeHtml(t("shareTitle"))}</h2>
+                        <div class="text-xs text-muted font-bold">${escapeHtml(item.name)}</div>
+                    </div>
+                    <button type="button" id="m-x" class="btn-outline px-3 py-1 rounded-lg text-sm font-bold">✕</button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <input id="sh-email" type="email" placeholder="${escapeHtml(t("shareEmailPh"))}" class="input-gov w-full px-3.5 py-3 rounded-xl text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">${escapeHtml(t("sharePermLabel"))}</label>
+                        <select id="sh-perm" class="input-gov w-full px-3.5 py-3 rounded-xl text-sm font-bold">
+                            <option value="edit">${escapeHtml(t("permEdit"))}</option>
+                            <option value="share">${escapeHtml(t("permShare"))}</option>
+                            <option value="view">${escapeHtml(t("permView"))}</option>
+                            <option value="autofill" selected>${escapeHtml(t("permAutofill"))}</option>
+                            <option value="remove">${escapeHtml(t("permRemove"))}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">${escapeHtml(t("shareExpireLabel"))}</label>
+                        <select id="sh-exp" class="input-gov w-full px-3.5 py-3 rounded-xl text-sm font-bold">
+                            <option value="1h">1 hour</option>
+                            <option value="24h" selected>24 hours</option>
+                            <option value="7d">7 days</option>
+                        </select>
+                    </div>
+                    <div id="sh-link-box" class="hidden p-3 rounded-xl surface-subtle border border-gov text-xs font-mono break-all"></div>
+                    <div class="flex gap-2">
+                        <button type="button" id="m-cancel" class="btn-outline flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("cancel"))}</button>
+                        <button type="button" id="sh-gen-btn" class="btn-accent flex-1 py-3 rounded-xl font-bold text-sm">${escapeHtml(t("shareGenBtn"))}</button>
+                    </div>
+                </div>
+            `);
+            document.getElementById("m-x").onclick = closeModal;
+            document.getElementById("m-cancel").onclick = closeModal;
+            document.getElementById("sh-gen-btn").onclick = () => {
+                const email = document.getElementById("sh-email").value.trim() || "recipient@example.com";
+                const perm = document.getElementById("sh-perm").value;
+                const exp = document.getElementById("sh-exp").value;
+                const token = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+                const link = `https://kalitlarim.local/share/${token}?perm=${perm}&exp=${exp}`;
+                const box = document.getElementById("sh-link-box");
+                box.textContent = link;
+                box.classList.remove("hidden");
+                copyText(link, `Share link (${item.name} -> ${email})`);
+                logAction("SHARE_CREATED", `${item.name} (${perm}, ${exp}) -> ${email}`);
+            };
+        }
+
+        // ============================================================
+        // 8. GLOBAL EVENT WIRING
+        // ============================================================
+        document.querySelectorAll(".lang-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.lang = btn.dataset.lang;
+                saveState();
+                applyTranslations();
+            });
+        });
+
+        document.getElementById("auth-theme-toggle").addEventListener("click", () => {
+            state.theme = state.theme === "dark" ? "light" : "dark";
+            applyThemeAndAccent();
+            saveState();
+        });
+
+        document.getElementById("btn-sidebar-lock").addEventListener("click", () => lockVault("MANUAL_LOCK"));
+        document.getElementById("btn-drawer-lock").addEventListener("click", () => lockVault("MANUAL_LOCK"));
+        document.getElementById("btn-header-add").addEventListener("click", () => openAccountModal());
+        document.getElementById("btn-header-phishing").addEventListener("click", () => {
+            currentView = "phishing"; renderNavs(); renderCurrentView();
+        });
+        document.getElementById("header-avatar").addEventListener("click", () => {
+            currentView = "settings"; renderNavs(); renderCurrentView();
+        });
+
+        document.getElementById("btn-open-drawer").addEventListener("click", () => {
+            document.getElementById("mobile-drawer").classList.remove("hidden");
+        });
+        document.getElementById("btn-close-drawer").addEventListener("click", () => {
+            document.getElementById("mobile-drawer").classList.add("hidden");
+        });
+        document.getElementById("mobile-drawer-backdrop").addEventListener("click", () => {
+            document.getElementById("mobile-drawer").classList.add("hidden");
+        });
+
+        document.getElementById("smart-search-input").addEventListener("input", e => {
+            searchQuery = e.target.value;
+            if (currentView !== "vault" && currentView !== "notes") {
+                currentView = "vault";
+                renderNavs();
+            }
+            renderCurrentView();
+        });
+
+        // Init
+        applyThemeAndAccent();
+        applyTranslations();
+        setAuthTab(state.user ? "signin" : "create");
+    })();
+    </script>
+</body>
+</html>
